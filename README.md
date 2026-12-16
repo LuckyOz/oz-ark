@@ -4,33 +4,33 @@
 
 # OZ-Ark (ApiArk)
 
-**Klien API Desktop Local-First & Git-Friendly Berbasis File YAML**
+**Local-First, Git-Friendly Desktop API Client Powered by Plain YAML Files**
 
 [![Version](https://img.shields.io/badge/version-v0.4.15-4f46e5?style=flat-square)](https://github.com/LuckyOz/oz-ark/releases)
-[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-2a2a2e?style=flat-square)](#instalasi--quick-start)
-[![Stack](https://img.shields.io/badge/stack-Tauri%202%20%2B%20React%20%2B%20Rust-0f0f11?style=flat-square)](#development--build-dari-source)
+[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-2a2a2e?style=flat-square)](#-installation--quick-start)
+[![Stack](https://img.shields.io/badge/stack-Tauri%202%20%2B%20React%20%2B%20Rust-0f0f11?style=flat-square)](#-development--build-from-source)
 [![Local-First](https://img.shields.io/badge/storage-100%25%20Local%20YAML-22c55e?style=flat-square)](docs/schema.md)
 [![License](https://img.shields.io/badge/license-MIT-3b82f6?style=flat-square)](LICENSE)
 
-[Galeri Tampilan](#-galeri-tampilan) • [Quick Start](#-instalasi--quick-start) • [Workbench Tour](#-panduan-antarmuka-workbench-tour) • [7 Protokol](#-panduan-7-protokol) • [Environments](#-collections-environments-variabel--git-workflow) • [Scripting & Tests](#-scripting-assertions--testing) • [Collection Runner](#-collection-runner) • [CLI & MCP](#-ekosistem-tambahan-cli-mcp-server-vs-code) • [Shortcuts](#-daftar-lengkap-keyboard-shortcuts)
+[Screenshots](#-screenshots) • [Quick Start](#-installation--quick-start) • [Workbench Tour](#-workbench-tour) • [7 Protocols](#-7-protocol-guides) • [Environments](#-collections-environments-variables--git-workflow) • [Scripting & Tests](#-scripting-assertions--testing) • [Collection Runner](#-collection-runner) • [CLI & MCP](#-ecosystem-tools-cli-mcp-server-vs-code) • [Shortcuts](#-keyboard-shortcuts)
 
 </div>
 
 ---
 
-**OZ-Ark (ApiArk)** adalah aplikasi klien API desktop untuk pengujian dan pengembangan endpoint **HTTP/REST**, **GraphQL**, **WebSocket**, **SSE**, **gRPC**, **MQTT**, dan **Socket.IO**. Seluruh koleksi, environment, dan skrip pengujian disimpan langsung sebagai folder berisi file YAML standar di disk tanpa login cloud wajib maupun telemetri tersembunyi.
+**OZ-Ark (ApiArk)** is a desktop API client for building and testing **HTTP/REST**, **GraphQL**, **WebSocket**, **SSE**, **gRPC**, **MQTT**, and **Socket.IO** endpoints. Collections, environments, and test scripts live as plain YAML files on disk with zero mandatory cloud sign-in and zero telemetry.
 
 > [!IMPORTANT]
-> **Prinsip Local-First & No Lock-In:** Setiap koleksi adalah direktori biasa di komputer Anda. Anda dapat melakukan `git diff`, *code review*, *merge branch*, dan mengeksekusinya di CI/CD tanpa bergantung pada sinkronisasi server pihak ketiga.
+> **Local-First & No Lock-In:** Every collection is an ordinary directory on disk. You can run `git diff`, review PRs, resolve branch merges, and execute collections in CI/CD without depending on a third-party sync server.
 
 ---
 
-## 📸 Galeri Tampilan
+## 📸 Screenshots
 
 ![HTTP Request & Response Workbench](docs/screenshots/rest-get.png)
 
 <details>
-<summary><b>Lihat preview protokol lainnya (GraphQL, WebSocket, SSE)</b></summary>
+<summary><b>View more protocol previews (GraphQL, WebSocket, SSE)</b></summary>
 
 #### GraphQL Workbench & Schema Introspection
 ![GraphQL Workbench](docs/screenshots/graphql.png)
@@ -45,13 +45,13 @@
 
 ---
 
-## 🧩 Arsitektur & Ekosistem
+## 🧩 Architecture & Ecosystem
 
-Satu format koleksi YAML di disk dapat dipakai bersama oleh aplikasi desktop, CLI untuk CI/CD, MCP Server untuk AI agent, serta ekstensi VS Code.
+A single on-disk YAML collection format works across the desktop app, headless CLI for CI/CD, stdio MCP server for AI editors, and VS Code extension.
 
 ```mermaid
 flowchart LR
-    Repo["Folder Koleksi Lokal<br/>.apiark/ · environments/ · *.yaml"]
+    Repo["Local Collection Directory<br/>.apiark/ · environments/ · *.yaml"]
     Desktop["ApiArk Desktop App<br/>(Tauri 2 + React + Rust)"]
     CLI["ApiArk CLI<br/>(apiark run / import / export)"]
     MCP["ApiArk MCP Server<br/>(stdio JSON-RPC)"]
@@ -66,48 +66,48 @@ flowchart LR
     CLI --> Git
 ```
 
-| Komponen | Lokasi Repo | Fungsi Utama |
+| Component | Repository Path | Primary Role |
 |---|---|---|
-| **Desktop App** | `apps/desktop` | GUI multi-protokol, runner, diff viewer, cookie jar, mock & backup lokal |
-| **CLI** | `apps/cli` | Eksekusi koleksi di terminal/CI dengan output `cli`, `json`, `junit`, dan `html` |
-| **MCP Server** | `apps/mcp-server` | Server MCP `stdio` untuk membaca, membuat, mengedit, dan mengirim request dari AI editor |
-| **VS Code Extension** | `apps/vscode-extension` | Menjelajahi koleksi YAML dan menjalankan request langsung dari VS Code |
+| **Desktop App** | `apps/desktop` | Multi-protocol GUI, collection runner, response diff viewer, cookie jar, and local backup |
+| **CLI** | `apps/cli` | Headless collection execution for terminals and CI with `cli`, `json`, `junit`, and `html` reports |
+| **MCP Server** | `apps/mcp-server` | `stdio` MCP server allowing AI coding agents to read, create, update, and send requests |
+| **VS Code Extension** | `apps/vscode-extension` | Browse YAML collections and send requests directly inside VS Code |
 
 ---
 
-## 🚀 Instalasi & Quick Start
+## 🚀 Installation & Quick Start
 
-### 1. Mengunduh Binary Rilis
-Unduh paket sesuai sistem operasi melalui halaman [GitHub Releases](https://github.com/LuckyOz/oz-ark/releases):
+### 1. Download Release Binaries
+Download the package for your operating system from [GitHub Releases](https://github.com/LuckyOz/oz-ark/releases):
 
-| Sistem Operasi | Pilihan Artefak |
+| Operating System | Available Artifacts |
 |---|---|
-| **Windows (x64)** | `ApiArk_<versi>_x64-setup.exe` (Installer NSIS) atau `ApiArk_<versi>_x64-portable.exe` (Portable tanpa instalasi) |
-| **macOS** | `*_aarch64.dmg` (Apple Silicon) atau `*_x64.dmg` (Intel) |
-| **Linux** | `.AppImage`, `.deb`, atau `.rpm` |
+| **Windows (x64)** | `ApiArk_<version>_x64-setup.exe` (NSIS installer) or `ApiArk_<version>_x64-portable.exe` (standalone portable binary) |
+| **macOS** | `*_aarch64.dmg` (Apple Silicon) or `*_x64.dmg` (Intel) |
+| **Linux** | `.AppImage`, `.deb`, or `.rpm` |
 
-### 2. Onboarding Pertama Kali
-Saat pertama kali membuka ApiArk, **Welcome Screen** menyediakan 3 jalur awal:
-1. **Start from Scratch** — Membuat koleksi contoh dan membuka *guided tour* interaktif.
-2. **Import Existing Collection** — Mengimpor koleksi dari Postman, Insomnia, Bruno, OpenAPI, Hoppscotch, atau HAR.
-3. **Open Existing Folder** — Membuka direktori proyek yang sudah memiliki folder `.apiark/apiark.yaml`.
+### 2. First-Run Onboarding
+When launching ApiArk for the first time, the **Welcome Screen** offers three starting paths:
+1. **Start from Scratch** — Creates a sample collection and starts an interactive guided tour.
+2. **Import Existing Collection** — Imports collections from Postman, Insomnia, Bruno, OpenAPI, Hoppscotch, or HAR.
+3. **Open Existing Folder** — Opens a local project directory that already contains `.apiark/apiark.yaml`.
 
-### 3. Mengirim Request Pertama dalam 4 Langkah
-1. Klik tombol **`+ New`** di kanan atas Tab Bar (atau tekan <kbd>Ctrl</kbd>+<kbd>N</kbd> / <kbd>Cmd</kbd>+<kbd>N</kbd>).
-2. Pilih metode HTTP (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, `OPTIONS`) lalu isi URL, misalnya `https://api.example.com/v1/users`.
-3. Tambahkan **Params**, **Headers**, **Body**, atau **Auth** pada panel kiri/atas.
-4. Klik **Send** atau tekan <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>Cmd</kbd>+<kbd>Enter</kbd>) — tombol akan berkedip hijau untuk status `< 400` atau merah bila terjadi error/status `>= 400`.
+### 3. Send Your First Request in 4 Steps
+1. Click **`+ New`** at the top-right of the Tab Bar (or press <kbd>Ctrl</kbd>+<kbd>N</kbd> / <kbd>Cmd</kbd>+<kbd>N</kbd>).
+2. Choose an HTTP method (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, `OPTIONS`) and enter a URL, such as `https://api.example.com/v1/users`.
+3. Configure **Params**, **Headers**, **Body**, or **Auth** in the request panel.
+4. Click **Send** or press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>Cmd</kbd>+<kbd>Enter</kbd>) — the button flashes green on status `< 400` or red on errors / status `>= 400`.
 
 > [!TIP]
-> Punya perintah `curl` dari terminal atau DevTools browser? Anda cukup menempel (`paste`) perintah `curl ...` langsung ke kolom URL HTTP — ApiArk akan otomatis mengonversinya menjadi request siap kirim.
+> Have a `curl` command from your terminal or browser DevTools? Paste `curl ...` directly into the HTTP URL bar and ApiArk will automatically parse and populate the request.
 
 ---
 
-## 🖥️ Panduan Antarmuka (Workbench Tour)
+## 🖥️ Workbench Tour
 
-Antarmuka desktop ApiArk dibagi menjadi 4 zona kerja utama plus navigasi cepat:
+The desktop interface is organized into four main zones plus quick navigation tools:
 
-```
+```text
 ┌───────┬───────────────────────┬───────────────────────────────────────────────┐
 │ Logo  │ COLLECTIONS           │ [GET List] [POST Create ●] [+]  Layout [+New] │
 │       │ [New][Open][Imp][Exp] ├───────────────────────────────────────────────┤
@@ -123,212 +123,212 @@ Antarmuka desktop ApiArk dibagi menjadi 4 zona kerja utama plus navigasi cepat:
 └───────────────────────────────────────────────────────────────────────────────┘
 ```
 
-### 1. Activity Bar (Panel Kiri `48px`)
-Berisi tombol navigasi vertikal dari atas ke bawah:
-- **Collections** *(biru)* — Membuka/menutup daftar koleksi & folder request.
-- **Environments** *(hijau)* — Membuka pengelola environment dan editor variabel.
-- **History** *(kuning/amber)* — Membuka riwayat request yang pernah dikirim beserta status & waktu relatif.
-- **Collection Runner** *(ungu, ikon Play)* — Membuka dialog eksekusi batch untuk menjalankan seluruh request dalam satu koleksi.
-- **Settings** *(bawah, ikon Gear / <kbd>Ctrl</kbd>+<kbd>,</kbd>)* — Membuka pengaturan tampilan, jaringan, dan backup state.
+### 1. Activity Bar (`48px` Left Rail)
+Vertical navigation from top to bottom:
+- **Collections** *(blue)* — Toggle the collection and request folder tree.
+- **Environments** *(emerald)* — Manage environments and edit variables.
+- **History** *(amber)* — Browse previously sent requests with status codes and relative timestamps.
+- **Collection Runner** *(violet, Play icon)* — Open the batch runner dialog to execute all requests in a collection sequentially.
+- **Settings** *(bottom gear icon / <kbd>Ctrl</kbd>+<kbd>,</kbd>)* — Open appearance, network, and app-state backup settings.
 
-### 2. Side Panel (`400px` default, dapat di-resize & di-toggle)
-- **Toolbar Koleksi:** tombol cepat `New` (buat koleksi), `Open` (buka folder), `Import`, `Export`, dan `cURL`.
-- **Fuzzy Search:** menyaring nama folder maupun request secara instan.
-- **Drag & Drop:** seret request ke dalam folder lain, atur ulang urutan di dalam folder (tersimpan di `_folder.yaml`), atau seret urutan koleksi teratas.
-- **Context Menu (Klik Kanan):**
-  - Pada **Koleksi**: `New Request`, `New Folder`, `Paste`, `Export Collection`, `Collection Defaults` (default auth, default env, pengaturan cookie), `Close Collection`, `Delete Collection`.
-  - Pada **Folder / Request**: `Rename`, `Copy`, `Paste`, `Duplicate`, `Delete` (dipindahkan ke `~/.apiark/trash/`, bukan dihapus permanen), serta `Cookie Settings` (Cookie Jar per koleksi).
+### 2. Side Panel (`400px` default, resizable & collapsible)
+- **Collection Toolbar:** Quick actions for `New`, `Open`, `Import`, `Export`, and `cURL`.
+- **Fuzzy Search:** Filter folders and requests by name in real time.
+- **Drag & Drop:** Move requests between folders, reorder items within a folder (persisted in `_folder.yaml`), or reorder top-level collections.
+- **Context Menu (Right-Click):**
+  - On **Collections**: `New Request`, `New Folder`, `Paste`, `Export Collection`, `Collection Defaults` (default auth, default environment, cookie behavior), `Close Collection`, `Delete Collection`.
+  - On **Folders / Requests**: `Rename`, `Copy`, `Paste`, `Duplicate`, `Delete` (soft-deleted to `~/.apiark/trash/`), and `Cookie Settings` (per-collection Cookie Jar).
 
-### 3. Main Workspace & Layout Toggle
-- **Tab Bar:** mendukung *drag-and-drop* urutan tab, klik kanan (`Pin Tab`, `Duplicate Tab`, `Close Others`, `Close All`, `Move to New Window`), klik tengah untuk menutup tab, indikator titik ungu untuk perubahan yang belum disimpan, serta *preview mode* (judul miring saat single-click di sidebar; double-click atau edit untuk menjadikannya tab permanen).
-- **3 Mode Panel Layout** (dapat diganti dari ikon Layout Toggle di Tab Bar atau Status Bar):
-  1. **Stacked / Split-Body** *(default)*: Kiri atas untuk `RequestPanel`, kiri bawah untuk `ResponseBodyPanel`, dan kanan untuk metadata `ResponsePanel` (`Headers`, `Cookies`, `Tests`, `Timing`, `Console`, `Code`, `Saved`).
-  2. **Side-by-Side**: Membagi 50/50 kiri (`RequestPanel`) dan kanan (`ResponsePanel`).
-  3. **Tabbed**: Satu area penuh dengan tab pengalih `Request` dan `Response` (cocok untuk layar kecil).
-  - *Tips:* seret garis pembatas antar panel untuk mengubah rasio, atau **double-click** pembatas untuk mengembalikannya ke `50% / 50%`.
-- **Zen Mode (<kbd>Ctrl</kbd>+<kbd>.</kbd>):** menyembunyikan Activity Bar, Side Panel, Tab Bar, dan Status Bar agar fokus penuh pada editor. Tekan <kbd>Esc</kbd> untuk keluar.
-- **Command Palette (<kbd>Ctrl</kbd>+<kbd>K</kbd>):** akses cepat untuk membuat tab protokol baru, berpindah tab/request/environment, membuka Runner/Import/Settings, atau mengaktifkan Zen Mode.
+### 3. Main Workspace & Layout Modes
+- **Tab Bar:** Supports drag-and-drop tab reordering, right-click actions (`Pin Tab`, `Duplicate Tab`, `Close Others`, `Close All`, `Move to New Window`), middle-click to close, an accent dot for unsaved changes, and *preview tabs* (italic title on single click in the sidebar; double-click or edit to keep permanently).
+- **3 Panel Layout Modes** (switchable from the Layout Toggle in the Tab Bar or Status Bar):
+  1. **Stacked / Split-Body** *(default)*: Top-left `RequestPanel`, bottom-left `ResponseBodyPanel`, and right `ResponsePanel` metadata (`Headers`, `Cookies`, `Tests`, `Timing`, `Console`, `Code`, `Saved`).
+  2. **Side-by-Side**: 50/50 horizontal split with `RequestPanel` on the left and full `ResponsePanel` on the right.
+  3. **Tabbed**: Full-width single pane switching between `Request` and `Response` tabs.
+  - *Tip:* Drag any divider to resize panels, or **double-click** a divider to reset to `50% / 50%`.
+- **Zen Mode (<kbd>Ctrl</kbd>+<kbd>.</kbd>):** Hides the Activity Bar, Side Panel, Tab Bar, and Status Bar for distraction-free editing. Press <kbd>Esc</kbd> to exit.
+- **Command Palette (<kbd>Ctrl</kbd>+<kbd>K</kbd>):** Keyboard-first launcher for creating protocol tabs, switching open tabs/collections/environments, or opening Runner/Import/Settings.
 
-### 4. Status Bar (Bawah `36px`)
-- **Environment Popover (`Globe`):** mengganti environment aktif tanpa berpindah panel sidebar, membuat environment cepat (`New Env`), menandai `DEFAULT` (ikon bintang), menghapus environment, atau klik **Edit Env** untuk langsung membuka editor variabel.
-- **Status Koleksi, Layout Toggle & Versi Aplikasi.**
+### 4. Status Bar (`36px` Bottom Bar)
+- **Environment Popover (`Globe`):** Switch active environments without leaving your current sidebar view, create a quick `New Env`, star a `DEFAULT` environment, delete environments, or click **Edit Env** to jump directly to the variable editor.
+- **Open Collection Count, Compact Layout Toggle & App Version.**
 
 ---
 
-## 🔌 Panduan 7 Protokol
+## 🔌 7-Protocol Guides
 
-Klik tiap protokol di bawah ini untuk melihat detail fitur dan cara pakainya.
+Expand any protocol below for detailed usage instructions.
 
 <details open>
-<summary><b>1. HTTP / REST — Request Builder, 9 Metode Auth, Response Inspector & Diff</b></summary>
+<summary><b>1. HTTP / REST — Request Builder, 9 Auth Methods, Response Inspector & Diff</b></summary>
 
 #### Request Panel (`Params`, `Headers`, `Body`, `Auth`, `Scripts`, `Tests`)
-- **Params & Path Variables:** Parameter `:id` atau `:slug` pada URL otomatis terdeteksi di bagian **Path Variables** di atas tabel Query Params. Mendukung mode **Bulk Edit** untuk menempel banyak parameter sekaligus.
-- **Headers:** Tabel key-value dengan checkbox enable/disable per baris dan dukungan variabel `{{...}}`.
+- **Params & Path Variables:** Parameters prefixed with `:` (such as `:id` or `:slug`) in the URL automatically appear under **Path Variables** above the Query Params table. Supports **Bulk Edit** mode for pasting multiple key-value pairs at once.
+- **Headers:** Key-value table with per-row enable/disable checkboxes and `{{variable}}` interpolation.
 - **Body Types:**
   - `None`
   - `JSON` (syntax-highlighted Monaco editor)
   - `XML`
   - `Raw`
   - `URL Encoded` (`application/x-www-form-urlencoded`)
-  - `Form Data` (`multipart/form-data`, mendukung field teks & file upload)
-  - `Binary` (pilih file langsung dari disk)
-- **9 Metode Autentikasi:**
-  1. `No Auth` (atau mewarisi dari Folder / Collection Defaults)
+  - `Form Data` (`multipart/form-data` supporting both text fields and file uploads)
+  - `Binary` (select a file directly from disk)
+- **9 Authentication Methods:**
+  1. `No Auth` (or inherit from Folder / Collection Defaults)
   2. `Bearer Token`
   3. `Basic Auth`
-  4. `API Key` (`Header` atau `Query Param`)
-  5. `OAuth 2.0` (`Authorization Code` + **PKCE**, `Client Credentials`, `Password`, dengan tombol `Get Token` & status token valid/expired)
+  4. `API Key` (`Header` or `Query Param`)
+  5. `OAuth 2.0` (`Authorization Code` + **PKCE**, `Client Credentials`, `Password`, with `Get Token` and token validity indicator)
   6. `Digest Auth`
   7. `AWS Signature v4` (`Access Key`, `Secret Key`, `Region`, `Service`, `Session Token`)
   8. `NTLM` (`Username`, `Password`, `Domain`)
   9. `JWT Bearer` (`Algorithm`, `Secret`, `Payload`, `Header Prefix`)
 
-#### Response Panel & Perbandingan (Diff)
-- **Ringkasan Status:** Kode status HTTP (`2xx` hijau, `3xx` kuning, `4xx/5xx` merah), waktu respons (`ms`), dan ukuran payload (`B`/`KB`/`MB`).
-- **Tab `Body`:**
-  - Format otomatis JSON/XML/HTML/Text, tombol **Copy**, **Save** (simpan ke file lokal; untuk response biner seperti PDF/XLSX/PNG otomatis tampil **Binary Response Card** lengkap dengan deteksi ekstensi MIME), **Save Response** (simpan snapshot ke dalam file `.yaml` request), **Save for Diff**, dan **Compare**.
-  - **Response Diff Dialog:** membandingkan dua snapshot response (baik mode `Body` JSON terformat maupun `Headers`) secara baris demi baris (`+` hijau / `-` merah).
-- **Tab `Headers` & `Cookies`:** tabel header response serta daftar cookie (`Name`, `Value`, `Domain`, `Path`).
-- **Tab `Tests`:** hasil pass/fail dari `ark.test(...)` dan YAML declarative assertions.
-- **Tab `Timing`:** visualisasi *waterfall* fase jaringan.
-- **Tab `Console`:** output `console.log` / `warn` / `error` / `info` dari skrip pre-request dan post-response.
-- **Tab `Code`:** generator kode siap salin untuk **cURL**, **JavaScript (`fetch`)**, dan **Python (`requests`)** dengan seluruh variabel `{{...}}` dan `:pathVar` sudah ter-resolusi.
-- **Tab `Saved`:** mengelola snapshot response tersimpan pada request tersebut.
+#### Response Panel & Diff Comparison
+- **Status Summary:** HTTP status code (`2xx` green, `3xx` yellow, `4xx/5xx` red), latency (`ms`), and payload size (`B`/`KB`/`MB`).
+- **`Body` Tab:**
+  - Auto-formatted JSON/XML/HTML/Text view with **Copy**, **Save** (save to disk; binary payloads such as PDF/XLSX/PNG display a dedicated **Binary Response Card** with MIME-based extension detection), **Save Response** (store snapshot inside the request `.yaml`), **Save for Diff**, and **Compare**.
+  - **Response Diff Dialog:** Compares two saved snapshots line by line (`+` green / `-` red) in either formatted `Body` mode or `Headers` mode.
+- **`Headers` & `Cookies` Tabs:** Clean key-value tables for response headers and cookies (`Name`, `Value`, `Domain`, `Path`).
+- **`Tests` Tab:** Pass/fail breakdown for `ark.test(...)` scripts and declarative YAML assertions.
+- **`Timing` Tab:** Network phase waterfall visualization.
+- **`Console` Tab:** Captures `console.log` / `warn` / `error` / `info` output from pre-request and post-response scripts.
+- **`Code` Tab:** Ready-to-copy snippet generator for **cURL**, **JavaScript (`fetch`)**, and **Python (`requests`)** with `{{variables}}` and `:pathParams` resolved.
+- **`Saved` Tab:** Manage saved response snapshots attached to the request.
 
 </details>
 
 <details>
 <summary><b>2. GraphQL — Query Editor, Variables, Introspection Schema & Subscriptions</b></summary>
 
-1. Buat tab via **`+ New` → `GraphQL`** (badge ungu `GQL`).
-2. Masukkan endpoint GraphQL (misalnya `https://api.example.com/graphql`).
-3. Klik tombol **`Schema`** di URL bar untuk menjalankan *introspection query* dan menampilkan daftar tipe (`Query`, `Mutation`, `Subscription`, object types) langsung di workbench.
-4. Gunakan 4 tab editor:
-   - **Query:** Editor GraphQL + input opsional **Operation Name**.
-   - **Variables:** Editor JSON untuk variabel query/mutation.
-   - **Headers** & **Auth:** Mengatur header/autentikasi seperti request HTTP.
-5. Jika operasi dimulai dengan `subscription ...`, ApiArk otomatis beralih ke kontrol **Subscribe / Unsubscribe** dengan log pesan realtime dan toggle `Auto-scroll`.
+1. Open a tab via **`+ New` → `GraphQL`** (violet `GQL` badge).
+2. Enter your GraphQL endpoint (e.g., `https://api.example.com/graphql`).
+3. Click **`Schema`** in the URL bar to run an introspection query and browse types (`Query`, `Mutation`, `Subscription`, object types) directly in the workbench.
+4. Edit across four tabs:
+   - **Query:** GraphQL query editor with optional **Operation Name**.
+   - **Variables:** JSON variables editor.
+   - **Headers** & **Auth:** Standard request headers and authentication configuration.
+5. Operations starting with `subscription ...` automatically switch to **Subscribe / Unsubscribe** controls with a live message log and `Auto-scroll`.
 
 </details>
 
 <details>
-<summary><b>3. WebSocket — Koneksi Dua Arah & Message Composer</b></summary>
+<summary><b>3. WebSocket — Bidirectional Messaging & Live Stream Log</b></summary>
 
-1. Buat tab via **`+ New` → `WebSocket`** (badge cyan `WS`).
-2. Masukkan URL `ws://` atau `wss://` (misalnya `wss://echo.example.com/ws`), buka bagian collapsible **Headers** bila butuh header handshake, lalu klik **Connect**.
-3. Indikator status berubah dari `disconnected` → `connecting` → `connected` (titik hijau), dan tombol berubah menjadi **Disconnect**.
-4. Tulis pesan (teks atau JSON) pada area komposer lalu klik **Send**.
-5. Log pesan menampilkan jumlah total, **Sent** (`↑` hijau), **Received** (`↓` biru), timestamp, dan ukuran payload per pesan dengan opsi **Auto-scroll** dan **Clear**.
+1. Open a tab via **`+ New` → `WebSocket`** (cyan `WS` badge).
+2. Enter a `ws://` or `wss://` URL (e.g., `wss://echo.example.com/ws`), expand **Headers** if handshake headers are needed, and click **Connect**.
+3. The status dot transitions `disconnected` → `connecting` → `connected` (green dot), and the action button toggles to **Disconnect**.
+4. Compose plain text or JSON payloads and click **Send**.
+5. The message log tracks total count, **Sent** (`↑` green), **Received** (`↓` blue), timestamps, and byte sizes with **Auto-scroll** and **Clear** controls.
 
 </details>
 
 <details>
-<summary><b>4. SSE (Server-Sent Events) — Stream Listener & Event Filter</b></summary>
+<summary><b>4. SSE (Server-Sent Events) — Live Event Stream & Type Filtering</b></summary>
 
-1. Buat tab via **`+ New` → `SSE`** (badge oranye `SSE`).
-2. Isi URL endpoint SSE dan klik **Connect**.
-3. Event yang masuk ditampilkan secara realtime lengkap dengan tipe event (`eventType`), data payload, dan timestamp.
-4. Gunakan input **Filter** untuk menyaring stream berdasarkan nama tipe event tertentu.
+1. Open a tab via **`+ New` → `SSE`** (orange `SSE` badge).
+2. Enter the SSE endpoint URL and click **Connect**.
+3. Incoming events stream in real time with `eventType`, payload data, and timestamp.
+4. Use the **Filter** input to narrow the log to specific event types.
 
 </details>
 
 <details>
 <summary><b>5. gRPC — `.proto` Loader, Unary & Streaming Calls</b></summary>
 
-1. Buat tab via **`+ New` → `gRPC`** (badge hijau `gRPC`).
-2. Isi alamat server (contoh `localhost:50051`), lalu klik **Load `.proto`** untuk memilih file skema `.proto` dari disk.
-3. Pilih **Service** dan cari/pilih **Method** yang otomatis dikelompokkan berdasarkan jenis panggilan:
+1. Open a tab via **`+ New` → `gRPC`** (emerald `gRPC` badge).
+2. Enter the server address (e.g., `localhost:50051`) and click **Load `.proto`** to pick a `.proto` definition file from disk.
+3. Select a **Service** and filter/pick a **Method** grouped by call type:
    - `Unary`
    - `Server Streaming`
    - `Client Streaming`
    - `Bidirectional Streaming`
-4. Atur **Metadata** (key-value header gRPC) dan isi payload **Request Message (JSON)**, lalu klik **Invoke** (atau kirim/tutup stream pada mode streaming).
-5. Panel kanan menampilkan kode status gRPC, waktu eksekusi, JSON response, dan **Response Metadata**.
+4. Configure **Metadata** key-value pairs and edit the **Request Message (JSON)** payload, then click **Invoke** (or send/complete stream messages for streaming RPCs).
+5. View gRPC status code, latency, JSON response payload, and **Response Metadata** in the right pane.
 
 </details>
 
 <details>
 <summary><b>6. MQTT — Broker Connection, Subscribe & Publish QoS</b></summary>
 
-1. Buat tab via **`+ New` → `MQTT`** (badge ungu `MQTT`).
-2. Isi pengaturan koneksi broker (`Broker Host`, `Port` default `1883`, `Client ID`, dan opsional `Username` / `Password`), lalu klik **Connect**.
-3. **Subscribe:** masukkan pola topik (misalnya `#` atau `orders/+`) dan pilih **QoS** (`0`, `1`, `2`).
-4. **Publish:** masukkan topik tujuan, payload, pilih **QoS**, dan centang **Retain** bila diperlukan.
-5. Gunakan **Topic Filter** dan **Auto-scroll** pada log untuk memantau pesan masuk/keluar secara realtime.
+1. Open a tab via **`+ New` → `MQTT`** (purple `MQTT` badge).
+2. Fill in broker settings (`Broker Host`, `Port` defaulting to `1883`, `Client ID`, and optional `Username` / `Password`), then click **Connect**.
+3. **Subscribe:** Enter a topic filter (such as `#` or `orders/+`) and select **QoS** (`0`, `1`, `2`).
+4. **Publish:** Enter a topic, payload, **QoS**, and toggle **Retain** if needed.
+5. Monitor inbound and outbound traffic in real time with **Topic Filter** and **Auto-scroll**.
 
 </details>
 
 <details>
 <summary><b>7. Socket.IO — Namespace, Event Emit & Listeners</b></summary>
 
-1. Buat tab via **`+ New` → `Socket.IO`** (badge pink `SIO`).
-2. Masukkan URL server (contoh `http://localhost:3000`), **Namespace** (default `/`), dan optional **Headers**, lalu klik **Connect**.
-3. Bagian **Emit** memungkinkan Anda mengirim event bernama beserta argumen JSON.
-4. Bagian **Listeners** menampilkan event masuk dan keluar lengkap dengan filter nama event serta counter `Sent` / `Received`.
+1. Open a tab via **`+ New` → `Socket.IO`** (pink `SIO` badge).
+2. Enter the server URL (e.g., `http://localhost:3000`), **Namespace** (default `/`), and optional **Headers**, then click **Connect**.
+3. Use **Emit** to send named events with JSON arguments.
+4. Inspect inbound and outbound events in **Listeners** with event-name filtering and `Sent` / `Received` counters.
 
 </details>
 
 ---
 
-## 📁 Collections, Environments, Variabel & Git Workflow
+## 📁 Collections, Environments, Variables & Git Workflow
 
-### Struktur Folder Koleksi di Disk
-Setiap koleksi ApiArk mengikuti tata letak YAML standar berikut (spesifikasi lengkap ada di [docs/schema.md](docs/schema.md)):
+### On-Disk Directory Layout
+Every ApiArk collection uses a standard YAML folder layout (full specification in [docs/schema.md](docs/schema.md)):
 
 ```text
 my-api-project/
 ├── .apiark/
-│   ├── apiark.yaml           # Nama koleksi, versi skema, dan defaults (auth, cookies, defaultEnvironment)
-│   ├── .env                  # Nilai variabel rahasia / secrets (otomatis di-gitignore)
+│   ├── apiark.yaml           # Collection name, schema version, and defaults (auth, cookies, defaultEnvironment)
+│   ├── .env                  # Secret variable values (automatically gitignored)
 │   ├── .gitignore
 │   └── environments/
-│       ├── staging.yaml      # Shared environment (aman di-commit ke Git)
-│       └── local.yaml        # Personal/local override environment (ditandai badge LOCAL)
+│       ├── staging.yaml      # Shared environment (safe to commit to Git)
+│       └── local.yaml        # Personal/local override environment (tagged LOCAL)
 ├── users/
-│   ├── _folder.yaml          # Urutan anak folder & folder-level auth (opsional)
+│   ├── _folder.yaml          # Child ordering & optional folder-level auth
 │   ├── list-users.yaml
 │   └── create-user.yaml
 └── health-check.yaml
 ```
 
-### Manajemen Environment & Secrets
-- **Shared vs Local (`LOCAL`):** Environment tim disimpan di `environments/*.yaml`, sedangkan environment personal (ditandai badge `LOCAL`) cocok untuk konfigurasi lokal developer.
-- **Secret Variables:** Variabel yang ditandai sebagai *secret* pada Environment Editor nilainya disamarkan di UI dan disimpan terpisah di `.apiark/.env` agar tidak bocor ke repositori Git.
-- **Default Environment:** Setiap koleksi dapat menentukan satu **Default Environment** (ikon bintang `DEFAULT`) sehingga otomatis terpilih saat koleksi dibuka.
+### Environments & Secrets
+- **Shared vs. Local (`LOCAL`):** Team environments live in `environments/*.yaml`, while personal overrides (badged `LOCAL`) let individual developers override values locally.
+- **Secret Variables:** Variables marked as secrets in the Environment Editor are masked in the UI and stored separately in `.apiark/.env` so credentials are never committed to Git.
+- **Default Environment:** Each collection can mark one **Default Environment** (star icon / `DEFAULT` badge) so it activates automatically when the collection opens.
 
-### Prioritas Resolusi Variabel `{{nama}}`
-Jika ada nama variabel yang sama, nilai diambil berdasarkan urutan prioritas berikut (yang lebih bawah menimpa yang di atas):
-1. File `.env` di root direktori koleksi
-2. Field `variables` pada file environment YAML aktif
-3. Nilai secret di `.apiark/.env`
-4. Mutasi runtime dari skrip (`ark.env.set("key", "value")`)
+### Variable Resolution Priority (`{{name}}`)
+When the same variable name exists in multiple scopes, values resolve in this order (later overrides earlier):
+1. Root `.env` file in the collection directory
+2. `variables` in the active environment YAML file
+3. Secret values in `.apiark/.env`
+4. Runtime script mutations (`ark.env.set("key", "value")`)
 
-### Dynamic Variables (Dibuat Otomatis Saat Kirim)
-Gunakan sintaks `{{$nama}}` di URL, header, query parameter, body, maupun auth:
+### Built-in Dynamic Variables
+Use `{{$name}}` syntax in URLs, headers, query params, bodies, or auth fields:
 
-| Variabel | Output yang Dihasilkan |
+| Variable | Generated Value |
 |---|---|
-| `{{$uuid}}` | UUID v4 acak |
-| `{{$timestamp}}` | Unix timestamp (detik) |
-| `{{$timestampMs}}` | Unix timestamp (milidetik) |
-| `{{$isoTimestamp}}` | Timestamp format ISO 8601 (`RFC 3339`) |
-| `{{$randomInt}}` | Bilangan bulat acak `0`–`1000` |
-| `{{$randomFloat}}` | Bilangan desimal acak `0`–`1` |
-| `{{$randomString}}` | String alfanumerik acak 16 karakter |
-| `{{$randomEmail}}` | Alamat email acak (`*@example.com`) |
+| `{{$uuid}}` | Random UUID v4 |
+| `{{$timestamp}}` | Unix timestamp (seconds) |
+| `{{$timestampMs}}` | Unix timestamp (milliseconds) |
+| `{{$isoTimestamp}}` | ISO 8601 timestamp (`RFC 3339`) |
+| `{{$randomInt}}` | Random integer `0`–`1000` |
+| `{{$randomFloat}}` | Random float `0`–`1` |
+| `{{$randomString}}` | Random 16-character alphanumeric string |
+| `{{$randomEmail}}` | Random email address (`*@example.com`) |
 
 ### File Watcher & Git Conflict Handling
-ApiArk memantau perubahan file `.yaml` di disk secara langsung. Jika file request berubah saat dibuka:
-- **Changed externally:** Banner biru muncul dengan pilihan **Reload** atau **Keep Mine**.
-- **Deleted externally:** Banner merah muncul dengan pilihan **Close** atau tutup notifikasi.
-- **Git merge conflict (`<<<<<<<` / `=======` / `>>>>>>>`):** Banner kuning memperingatkan agar konflik diselesaikan di editor/Git terlebih dahulu lalu klik **Reload**.
+ApiArk watches `.yaml` files on disk continuously. If an open request file changes outside the app:
+- **Changed externally:** A blue banner offers **Reload** or **Keep Mine**.
+- **Deleted externally:** A red banner lets you **Close** the tab or dismiss the warning.
+- **Git merge conflict (`<<<<<<<` / `=======` / `>>>>>>>`):** A yellow banner prompts you to resolve the conflict in your editor/Git tool and click **Reload**.
 
 ---
 
 ## 🧪 Scripting, Assertions & Testing
 
-### Alur Eksekusi Request
+### Request Execution Pipeline
 
 ```mermaid
 sequenceDiagram
@@ -338,36 +338,36 @@ sequenceDiagram
     participant HTTP as Rust HTTP Engine
     participant Post as Post-response & Tests
 
-    UI->>Vars: Interpolasi {{env}} & {{$dynamic}}
-    Vars->>Pre: Jalankan preRequestScript (ark.request / ark.env)
-    Pre->>HTTP: Inject Cookie Jar & Auth (Bearer/OAuth2/AWS/dll.)
+    UI->>Vars: Interpolate {{env}} & {{$dynamic}}
+    Vars->>Pre: Execute preRequestScript (ark.request / ark.env)
+    Pre->>HTTP: Inject Cookie Jar & Auth (Bearer/OAuth2/AWS/etc.)
     HTTP-->>Post: Response (status, headers, body, timeMs)
-    Post->>Post: Evaluasi postResponseScript, YAML assert, dan tests
+    Post->>Post: Evaluate postResponseScript, YAML assert, and tests
     Post-->>UI: Update Response Panel, Test Results, Console & Env
 ```
 
 ### Declarative YAML Assertions (`assert`)
-Pada tab **Tests → Assertions (YAML)**, Anda dapat menulis aturan validasi tanpa kode JavaScript:
+Under **Tests → Assertions (YAML)**, validate responses declaratively without writing JavaScript:
 
-| Operator | Arti | Contoh YAML |
+| Operator | Meaning | Example YAML |
 |---|---|---|
-| *(nilai langsung)* | Sama persis | `status: 200` |
-| `eq` / `neq` | Sama / Tidak sama | `body.role: { eq: "admin" }` |
-| `gt` / `gte` / `lt` / `lte` | Perbandingan angka | `responseTime: { lt: 1500 }` |
-| `in` | Termasuk dalam daftar | `status: { in: [200, 201] }` |
-| `contains` | Mengandung substring | `body.message: { contains: "ok" }` |
-| `matches` | Cocok dengan regex | `body.email: { matches: "^.+@.+$" }` |
-| `type` | Cek tipe data | `body.id: { type: string }` |
-| `exists` | Cek keberadaan field | `body.token: { exists: true }` |
-| `length` | Panjang array / string | `body.items: { length: 10 }` |
+| *(direct value)* | Exact equality | `status: 200` |
+| `eq` / `neq` | Equal / Not equal | `body.role: { eq: "admin" }` |
+| `gt` / `gte` / `lt` / `lte` | Numeric comparison | `responseTime: { lt: 1500 }` |
+| `in` | Value inside array | `status: { in: [200, 201] }` |
+| `contains` | Substring match | `body.message: { contains: "ok" }` |
+| `matches` | Regex match | `body.email: { matches: "^.+@.+$" }` |
+| `type` | Type check | `body.id: { type: string }` |
+| `exists` | Key existence | `body.token: { exists: true }` |
+| `length` | Array or string length | `body.items: { length: 10 }` |
 
 <details>
-<summary><b>Contoh Pre-request, Post-response, dan Test Script (ark.* & pm.* compatibility)</b></summary>
+<summary><b>Examples: Pre-request, Post-response & Test Scripts (ark.* and pm.* compatibility)</b></summary>
 
-ApiArk menjalankan skrip di sandbox **QuickJS** dan mendukung API native `ark.*` sekaligus *compatibility shim* Postman `pm.*` (termasuk `CryptoJS`, `Buffer`, `console.log`, dan `pm.sendRequest`).
+Scripts execute in a **QuickJS** sandbox supporting both the native `ark.*` API and a Postman `pm.*` compatibility shim (including `CryptoJS`, `Buffer`, `console.log`, and `pm.sendRequest`).
 
 ```javascript
-// Pre-request Script: tambahkan header dinamis dan hash HMAC
+// Pre-request Script: attach dynamic timestamp and HMAC signature
 const ts = Date.now().toString();
 ark.env.set("reqTimestamp", ts);
 ark.request.setHeader("X-Timestamp", ts);
@@ -377,7 +377,7 @@ ark.request.setHeader("X-Signature", sig);
 ```
 
 ```javascript
-// Post-response Script: simpan token dari response JSON ke environment
+// Post-response Script: capture token for subsequent requests
 const data = ark.response.json();
 if (data && data.accessToken) {
   ark.env.set("authToken", data.accessToken);
@@ -387,11 +387,11 @@ if (data && data.accessToken) {
 
 ```javascript
 // Test Script (ark.test / pm.test)
-ark.test("Status harus 200 OK", () => {
+ark.test("Status must be 200 OK", () => {
   ark.expect(ark.response.status).to.equal(200);
 });
 
-pm.test("Response JSON memiliki field id", () => {
+pm.test("JSON response contains id", () => {
   const json = pm.response.json();
   pm.expect(json).to.have.property("id");
 });
@@ -403,101 +403,101 @@ pm.test("Response JSON memiliki field id", () => {
 
 ## ▶️ Collection Runner
 
-Gunakan **Collection Runner** untuk menjalankan seluruh request HTTP di dalam satu koleksi secara berurutan (mengikuti urutan pohon folder).
+Use **Collection Runner** to execute all HTTP requests in a collection sequentially (depth-first folder traversal).
 
-### Cara Membuka
-- Klik ikon **`Play` (Collection Runner)** di **Activity Bar** (tepat di bawah ikon History), **atau**
-- Tekan <kbd>Ctrl</kbd>+<kbd>K</kbd> (<kbd>Cmd</kbd>+<kbd>K</kbd>) → ketik **`Run Collection`** → tekan <kbd>Enter</kbd>.
+### How to Open
+- Click the **`Play` (Collection Runner)** icon in the **Activity Bar** (directly below History), **or**
+- Press <kbd>Ctrl</kbd>+<kbd>K</kbd> (<kbd>Cmd</kbd>+<kbd>K</kbd>) → type **`Run Collection`** → press <kbd>Enter</kbd>.
 
-### Kontrol Konfigurasi & Output
+### Configuration & Output Controls
 
-| Kontrol | Fungsi |
+| Control | Purpose |
 |---|---|
-| **Collection** | Memilih koleksi terbuka yang akan dijalankan |
-| **Environment** | Memilih environment variabel untuk sesi run (`None` atau salah satu environment koleksi) |
-| **Delay (ms)** | Jeda waktu antar-request (`>= 0 ms`) untuk menghindari *rate limit* |
-| **Iterations** | Jumlah pengulangan eksekusi seluruh koleksi (`>= 1`) |
-| **Stop on error** | Menghentikan eksekusi pada iterasi berjalan jika ada error atau assertion/test yang gagal |
-| **Run Collection** | Menjalankan batch secara berurutan dengan progress bar realtime dan tabel hasil live (`Name`, `Method`, `Status`, `Time`, `Tests`, `Asserts`) |
-| **Export `JSON` / `JUnit`** | Setelah selesai, ringkasan (`Total`, `Passed`, `Failed`, `Time`) dapat diekspor sebagai `results.json` atau `results.xml` (JUnit XML) |
+| **Collection** | Select an open collection to run |
+| **Environment** | Choose an environment for variable interpolation (`None` or any collection environment) |
+| **Delay (ms)** | Wait time between consecutive requests (`>= 0 ms`) to avoid rate limiting |
+| **Iterations** | Number of times to repeat the entire collection (`>= 1`) |
+| **Stop on error** | Halt the current iteration immediately if a request error or test/assertion failure occurs |
+| **Run Collection** | Starts sequential execution with a live progress bar and per-request result table (`Name`, `Method`, `Status`, `Time`, `Tests`, `Asserts`) |
+| **Export `JSON` / `JUnit`** | Download the summary (`Total`, `Passed`, `Failed`, `Time`) as `results.json` or `results.xml` (JUnit XML) |
 
 > [!NOTE]
-> **Catatan Perilaku Runner Desktop:** Request dinyatakan `Passed` jika tidak ada error transport/script dan seluruh `tests` + `assert` lulus. Mutasi variabel dari `postResponseScript` maupun `tests` diteruskan ke request berikutnya dalam iterasi yang sama. Saat ini, `preRequestScript` dan opsi *data-driven* (`--data`) tersedia di **ApiArk CLI**, sedangkan Runner di UI desktop mengeksekusi request, `cookies`, `postResponseScript`, YAML `assert`, dan `tests`.
+> **Desktop Runner Behavior:** A request is marked `Passed` when no transport/script error occurs and all `tests` + `assert` rules pass. Environment mutations from `postResponseScript` and `tests` carry forward to subsequent requests within the same iteration. Currently, `preRequestScript` execution and `--data` file-driven iterations are supported via **ApiArk CLI**, while the desktop UI runner executes requests, cookies, `postResponseScript`, YAML `assert`, and `tests`.
 
 ---
 
 ## 📦 Import, Export, Settings & Backup
 
-### Format Import & Export yang Didukung
+### Supported Import & Export Formats
 
-| Arah | Format yang Didukung |
+| Direction | Supported Formats |
 |---|---|
-| **Import Koleksi** | **Postman v2.1**, **Insomnia v4**, **Bruno** (folder `.bru`), **OpenAPI 3.x**, **Hoppscotch**, **HAR (HTTP Archive)**, **ApiArk Archive (`.apiark.zip`)** |
-| **Import cURL** | **Bash** (`\`, `$'...'`), **Windows CMD** (`^`), **PowerShell** (`` ` ``), dan salinan DevTools browser — mendukung live preview sebelum import ke *New Tab* atau *Current Tab* |
-| **Export Koleksi** | **Postman v2.1**, **ApiArk Archive (`.apiark.zip`)**, **OpenAPI 3.0**, **Insomnia v4**, **Bruno Folder** |
+| **Import Collections** | **Postman v2.1**, **Insomnia v4**, **Bruno** (`.bru` folder), **OpenAPI 3.x**, **Hoppscotch**, **HAR (HTTP Archive)**, **ApiArk Archive (`.apiark.zip`)** |
+| **Import cURL** | **Bash** (`\`, `$'...'`), **Windows CMD** (`^`), **PowerShell** (`` ` ``), and browser DevTools copy — with live parsed preview into *New Tab* or *Current Tab* |
+| **Export Collections** | **Postman v2.1**, **ApiArk Archive (`.apiark.zip`)**, **OpenAPI 3.0**, **Insomnia v4**, **Bruno Folder** |
 
-### Pengaturan (Settings — <kbd>Ctrl</kbd>+<kbd>,</kbd>)
-- **Theme:** `System`, `Light`, `Dark` *(default)*, `Black` (OLED), dan `Dracula`.
-- **Accent Color (8 Preset):** `Indigo`, `Blue`, `Emerald`, `Amber`, `Rose`, `Violet`, `Cyan`, `Orange`.
+### Settings (<kbd>Ctrl</kbd>+<kbd>,</kbd>)
+- **Theme:** `System`, `Light`, `Dark` *(default)*, `Black` (OLED), and `Dracula`.
+- **Accent Color (8 Presets):** `Indigo`, `Blue`, `Emerald`, `Amber`, `Rose`, `Violet`, `Cyan`, `Orange`.
 - **Panel Layout:** `Stacked`, `Side by Side`, `Tabbed`.
-- **Network:** `SSL Verification`, `Follow Redirects`, dan `Request Timeout (ms)` (default `30000`).
-- **Backup & Restore:** `Export App State (.zip)` dan `Import App State (.zip)` dengan opsi menyertakan riwayat request.
+- **Network:** `SSL Verification`, `Follow Redirects`, and `Request Timeout (ms)` (default `30000`).
+- **Backup & Restore:** `Export App State (.zip)` and `Import App State (.zip)` with an option to include request history.
 
-### Lokasi Penyimpanan Data Lokal (`~/.apiark/`)
-- `settings.json` — preferensi tema, layout, dan jaringan.
-- `state.json` — daftar tab terbuka dan posisi jendela.
-- `data.db` — database SQLite untuk riwayat request.
-- `cookies/` — Cookie Jar per koleksi (jika `persistCookies` diaktifkan).
-- `trash/` — backup file request/folder yang dihapus dari aplikasi.
-- `logs/` — log rotasi harian.
+### Local App Data Directory (`~/.apiark/`)
+- `settings.json` — theme, layout, and network preferences.
+- `state.json` — open tabs and window geometry.
+- `data.db` — SQLite request history database.
+- `cookies/` — persisted Cookie Jars per collection (when `persistCookies` is enabled).
+- `trash/` — soft-deleted request/folder YAML backups.
+- `logs/` — daily rotating application logs.
 
 ---
 
-## ⌨️ Daftar Lengkap Keyboard Shortcuts
+## ⌨️ Keyboard Shortcuts
 
-> Pengguna macOS menggunakan <kbd>Cmd</kbd> sebagai pengganti <kbd>Ctrl</kbd>.
+> On macOS, use <kbd>Cmd</kbd> in place of <kbd>Ctrl</kbd>.
 
-| Aksi | Shortcut |
+| Action | Shortcut |
 |---|---|
-| Tab request baru | <kbd>Ctrl</kbd> + <kbd>N</kbd> |
-| Jendela baru | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>N</kbd> |
-| Tutup tab aktif | <kbd>Ctrl</kbd> + <kbd>W</kbd> |
-| Simpan request | <kbd>Ctrl</kbd> + <kbd>S</kbd> |
-| Kirim request | <kbd>Ctrl</kbd> + <kbd>Enter</kbd> |
-| Buka Command Palette | <kbd>Ctrl</kbd> + <kbd>K</kbd> |
-| Buka Import cURL | <kbd>Ctrl</kbd> + <kbd>I</kbd> |
-| Buka Settings | <kbd>Ctrl</kbd> + <kbd>,</kbd> |
-| Fokus ke URL Bar | <kbd>Ctrl</kbd> + <kbd>L</kbd> |
-| Fokus ke Environment Selector | <kbd>Ctrl</kbd> + <kbd>E</kbd> |
-| Tampilkan / sembunyikan Sidebar | <kbd>Ctrl</kbd> + <kbd>\</kbd> |
-| Aktifkan / keluar Zen Mode | <kbd>Ctrl</kbd> + <kbd>.</kbd> *(atau <kbd>Esc</kbd> untuk keluar)* |
-| Undo perubahan tab | <kbd>Ctrl</kbd> + <kbd>Z</kbd> |
-| Redo perubahan tab | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> |
+| New request tab | <kbd>Ctrl</kbd> + <kbd>N</kbd> |
+| New window | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>N</kbd> |
+| Close active tab | <kbd>Ctrl</kbd> + <kbd>W</kbd> |
+| Save request | <kbd>Ctrl</kbd> + <kbd>S</kbd> |
+| Send request | <kbd>Ctrl</kbd> + <kbd>Enter</kbd> |
+| Open Command Palette | <kbd>Ctrl</kbd> + <kbd>K</kbd> |
+| Open Import cURL | <kbd>Ctrl</kbd> + <kbd>I</kbd> |
+| Open Settings | <kbd>Ctrl</kbd> + <kbd>,</kbd> |
+| Focus URL Bar | <kbd>Ctrl</kbd> + <kbd>L</kbd> |
+| Focus Environment Selector | <kbd>Ctrl</kbd> + <kbd>E</kbd> |
+| Toggle Sidebar | <kbd>Ctrl</kbd> + <kbd>\</kbd> |
+| Toggle Zen Mode | <kbd>Ctrl</kbd> + <kbd>.</kbd> *(or <kbd>Esc</kbd> to exit)* |
+| Undo tab change | <kbd>Ctrl</kbd> + <kbd>Z</kbd> |
+| Redo tab change | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> |
 
 ---
 
-## 🛠️ Ekosistem Tambahan (CLI, MCP Server, VS Code)
+## 🛠️ Ecosystem Tools (CLI, MCP Server, VS Code)
 
 ### 1. ApiArk CLI (`apps/cli`)
-Dirancang untuk eksekusi headless di terminal maupun pipeline CI/CD (lihat juga [docs/ci-integration.md](docs/ci-integration.md)).
+Built for headless terminal execution and CI/CD pipelines (see [docs/ci-integration.md](docs/ci-integration.md)).
 
 ```bash
-# Jalankan koleksi dengan environment dan delay
+# Run a collection with an environment and inter-request delay
 apiark run ./my-api-collection --env staging --delay 100 --iterations 1
 
-# Data-driven testing dari CSV/JSON/YAML dan ekspor laporan JUnit XML
+# Data-driven testing from CSV/JSON/YAML with JUnit XML output
 apiark run ./my-api-collection --env production --data ./users.csv --reporter junit --output results.xml
 
-# Format laporan lain yang tersedia: cli (default), json, junit, html
+# Available reporter formats: cli (default), json, junit, html
 apiark run ./my-api-collection --reporter html --output report.html
 
-# Import & Export dari CLI
+# Import & Export from the CLI
 apiark import ./postman_collection.json --output ./my-api-collection
 apiark export ./my-api-collection --format openapi --output ./openapi.json
 ```
 
 <details>
-<summary><b>Contoh Workflow GitHub Actions</b></summary>
+<summary><b>Example GitHub Actions Workflow</b></summary>
 
 ```yaml
 name: API Tests
@@ -523,72 +523,72 @@ jobs:
 </details>
 
 ### 2. ApiArk MCP Server (`apps/mcp-server`)
-Server **Model Context Protocol (MCP)** berbasis `stdio` JSON-RPC yang memungkinkan AI coding agent berinteraksi langsung dengan koleksi lokal Anda melalui 7 tools bawaan:
+A `stdio` JSON-RPC **Model Context Protocol (MCP)** server enabling AI coding agents to work directly with your local collections through 7 built-in tools:
 
-- `list_collections` — memindai direktori untuk menemukan koleksi ApiArk.
-- `list_requests` — mendaftar seluruh request dalam satu koleksi.
-- `read_request` — membaca isi file request `.yaml`.
-- `create_request` — membuat request baru (lengkap dengan headers, params, body, `preRequestScript`, `postResponseScript`, dan `tests`).
-- `update_request` — memperbarui request yang sudah ada.
-- `send_request` — mengeksekusi HTTP request dan mengembalikan response.
-- `list_environments` — melihat daftar environment pada koleksi.
+- `list_collections` — scan a directory for ApiArk collections.
+- `list_requests` — list all requests inside a collection.
+- `read_request` — inspect a `.yaml` request file.
+- `create_request` — create a new request file (with headers, params, body, `preRequestScript`, `postResponseScript`, and `tests`).
+- `update_request` — update an existing request file.
+- `send_request` — execute an HTTP request and return the response.
+- `list_environments` — list available environments for a collection.
 
 ### 3. VS Code Extension (`apps/vscode-extension`)
-Aktif otomatis pada workspace yang memiliki `**/.apiark/apiark.yaml`. Menyediakan tree view **ApiArk Collections** di Explorer serta perintah:
+Activates automatically in workspaces containing `**/.apiark/apiark.yaml`. Provides an **ApiArk Collections** Explorer tree view and commands:
 - `ApiArk: Open Collection`
-- `ApiArk: Send Request` (tersedia juga di context menu klik kanan file `.yaml`)
+- `ApiArk: Send Request` (also available in the `.yaml` file right-click context menu)
 - `ApiArk: Run Collection Tests`
 - `ApiArk: Open in Desktop App`
 
 ---
 
-## 💻 Development & Build dari Source
+## 💻 Development & Build from Source
 
-### Prasyarat
+### Prerequisites
 - **Node.js** `>= 22.0.0`
 - **pnpm** `>= 10.0.0`
-- **Rust & Cargo** (stable toolchain untuk Tauri 2)
+- **Rust & Cargo** (stable toolchain for Tauri 2)
 
-### Struktur Monorepo
+### Monorepo Structure
 
 ```text
 oz-ark/
 ├── apps/
 │   ├── desktop/            # Tauri 2 + React + Vite + Tailwind CSS v4 + Rust backend
-│   ├── cli/                # Binary CLI Rust + wrapper npm
+│   ├── cli/                # Rust CLI binary + npm wrapper
 │   ├── mcp-server/         # MCP stdio server (Rust)
-│   └── vscode-extension/   # Ekstensi VS Code (TypeScript)
+│   └── vscode-extension/   # VS Code extension (TypeScript)
 ├── packages/               # Shared TypeScript packages & types (@apiark/types)
-├── docs/                   # Skema YAML, panduan CI, screenshot, dan referensi Stitch
-├── scripts/                # Skrip dev-local.ps1 dan release-local.ps1 (Windows)
-├── DESIGN.md               # Spesifikasi token desain (@google/design.md)
+├── docs/                   # YAML schema, CI guide, screenshots, and Stitch UI reference
+├── scripts/                # Windows helper scripts (dev-local.ps1, release-local.ps1)
+├── DESIGN.md               # Design token specification (@google/design.md)
 └── LAUNCH_CHECKLIST.md
 ```
 
-### Perintah Pengembangan (Windows PowerShell)
+### Development Commands (Windows PowerShell)
 
 ```powershell
 # 1. Install dependencies
 pnpm install
 
-# 2. Jalankan desktop app dalam mode dev (live hot-reload)
+# 2. Run desktop app in dev mode (live hot-reload)
 .\scripts\dev-local.ps1
 
-# 3. Build cepat & timpa binary lokal (%LOCALAPPDATA%\ApiArk\apiark.exe) untuk uji coba
+# 3. Fast incremental build & update local installed binary (%LOCALAPPDATA%\ApiArk\apiark.exe)
 .\scripts\dev-local.ps1 -Apply
 
-# 4. Jalankan seluruh unit test & typecheck
+# 4. Run typecheck and unit tests
 pnpm --filter @apiark/desktop exec tsc --noEmit
 pnpm --filter @apiark/desktop test -- --run
 cargo test --manifest-path apps\desktop\src-tauri\Cargo.toml --lib
 
-# 5. Build installer NSIS + portable .exe rilis ke .release\v<versi>\ (auto patch bump)
+# 5. Build NSIS installer + portable .exe release into .release\v<version>\ (auto patch bump)
 .\scripts\release-local.ps1 -DeployLocal
 ```
 
 ---
 
-## 📚 Dokumentasi & Referensi Terkait
+## 📚 Additional Documentation
 
 - [Collection & YAML Schema Reference](docs/schema.md)
 - [CI/CD Integration Guide](docs/ci-integration.md)
