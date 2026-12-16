@@ -116,6 +116,7 @@ function App() {
   }, [persistTabs]);
 
   const openSettings = useCallback(() => setSettingsOpen(true), []);
+  const openRunner = useCallback(() => setRunnerOpen(true), []);
   const openCurlImport = useCallback(() => {
     setCurlInitialInput(undefined);
     setCurlImportOpen(true);
@@ -312,7 +313,9 @@ function App() {
         {!zenMode && (
           <ActivityBar
             activeView={activeView}
+            runnerOpen={runnerOpen}
             onViewChange={handleViewChange}
+            onOpenRunner={openRunner}
             onOpenSettings={openSettings}
           />
         )}
@@ -408,7 +411,7 @@ function App() {
         onOpenChange={setCommandPaletteOpen}
         onOpenSettings={openSettings}
         onOpenCurlImport={openCurlImport}
-        onOpenRunner={() => setRunnerOpen(true)}
+        onOpenRunner={openRunner}
         onOpenImport={() => setImportOpen(true)}
         onToggleZen={() => setZenMode((p) => !p)}
       />

@@ -1,11 +1,13 @@
 import { useTranslation } from "react-i18next";
-import { FolderOpen, Globe, Clock, Settings } from "lucide-react";
+import { FolderOpen, Globe, Clock, Play, Settings } from "lucide-react";
 
 export type ActivityView = "collections" | "environments" | "history";
 
 interface ActivityBarProps {
   activeView: ActivityView;
+  runnerOpen?: boolean;
   onViewChange: (view: ActivityView) => void;
+  onOpenRunner: () => void;
   onOpenSettings: () => void;
 }
 
@@ -17,7 +19,9 @@ const TOP_ITEMS: { id: ActivityView; icon: typeof FolderOpen; labelKey: string; 
 
 export function ActivityBar({
   activeView,
+  runnerOpen,
   onViewChange,
+  onOpenRunner,
   onOpenSettings,
 }: ActivityBarProps) {
   const { t } = useTranslation();
@@ -41,6 +45,14 @@ export function ActivityBar({
             onClick={() => onViewChange(item.id)}
           />
         ))}
+        <ActivityBarButton
+          icon={Play}
+          label={t("runner.title")}
+          active={runnerOpen}
+          activeColor="text-violet-400"
+          activeGlow="bg-violet-400/10"
+          onClick={onOpenRunner}
+        />
       </div>
 
       {/* Spacer */}
@@ -71,9 +83,11 @@ function ActivityBarButton({
 }) {
   return (
     <button
+      type="button"
       onClick={onClick}
       title={label}
-      className={`relative flex h-9 w-9 items-center justify-center rounded-lg transition-all ${
+      aria-label={label}
+      className={`relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg transition-all ${
         active
           ? `${activeGlow ?? "bg-[var(--color-accent-glow)]"} ${activeColor ?? "text-[var(--color-accent)]"}`
           : "text-[var(--color-text-muted)] hover:bg-[var(--color-elevated)] hover:text-[var(--color-text-secondary)]"
