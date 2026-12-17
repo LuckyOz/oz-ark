@@ -6,7 +6,7 @@
 
 **Local-First, Git-Friendly Desktop API Client Powered by Plain YAML Files**
 
-[![Version](https://img.shields.io/badge/version-v0.4.15-4f46e5?style=flat-square)](https://github.com/LuckyOz/oz-ark/releases)
+[![Version](https://img.shields.io/badge/version-v0.4.16-4f46e5?style=flat-square)](https://github.com/LuckyOz/oz-ark/releases)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-2a2a2e?style=flat-square)](#-installation--quick-start)
 [![Stack](https://img.shields.io/badge/stack-Tauri%202%20%2B%20React%20%2B%20Rust-0f0f11?style=flat-square)](#-development--build-from-source)
 [![Local-First](https://img.shields.io/badge/storage-100%25%20Local%20YAML-22c55e?style=flat-square)](docs/schema.md)
@@ -85,6 +85,12 @@ Download the package for your operating system from [GitHub Releases](https://gi
 | **Windows (x64)** | `ApiArk_<version>_x64-setup.exe` (NSIS installer) or `ApiArk_<version>_x64-portable.exe` (standalone portable binary) |
 | **macOS** | `*_aarch64.dmg` (Apple Silicon) or `*_x64.dmg` (Intel) |
 | **Linux** | `.AppImage`, `.deb`, or `.rpm` |
+
+> [!NOTE]
+> **macOS Gatekeeper:** Releases built without an Apple Developer ID certificate are ad-hoc signed. If macOS reports that ApiArk cannot be opened, drag `ApiArk.app` into `/Applications` and run:
+> ```bash
+> xattr -cr /Applications/ApiArk.app
+> ```
 
 ### 2. First-Run Onboarding
 When launching ApiArk for the first time, the **Welcome Screen** offers three starting paths:

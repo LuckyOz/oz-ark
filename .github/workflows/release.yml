@@ -45,7 +45,7 @@ jobs:
               repo: context.repo.repo,
               tag_name: tag,
               name: `ApiArk ${tag}`,
-              body: `## ApiArk ${tag}\n\nDownload the installer or binary for your platform:\n\n- **Windows**: \`*-setup.exe\`, \`*-portable.exe\`, \`.msi\`, or \`apiark-cli-windows-x86_64.exe\`\n- **macOS**: \`*_aarch64.dmg\` (Apple Silicon), \`*_x64.dmg\` (Intel), or \`apiark-cli-macos-*\`\n- **Linux**: \`.AppImage\`, \`.deb\`, \`.rpm\`, or \`apiark-cli-linux-x86_64\``,
+              body: `## ApiArk ${tag}\n\nDownload the installer or binary for your platform:\n\n- **Windows**: \`*-setup.exe\`, \`*-portable.exe\`, \`.msi\`, or \`apiark-cli-windows-x86_64.exe\`\n- **macOS**: \`*_aarch64.dmg\` (Apple Silicon), \`*_x64.dmg\` (Intel), or \`apiark-cli-macos-*\`\n- **Linux**: \`.AppImage\`, \`.deb\`, \`.rpm\`, or \`apiark-cli-linux-x86_64\`\n\n> **macOS note:** If macOS reports that ApiArk cannot be opened (Gatekeeper quarantine on ad-hoc signed builds), drag \`ApiArk.app\` to \`/Applications\` and run:\n> \`\`\`bash\n> xattr -cr /Applications/ApiArk.app\n> \`\`\``,
               draft: true,
               prerelease: tag.includes('-beta') || tag.includes('-rc') || tag.includes('-alpha'),
             });
@@ -115,15 +115,42 @@ jobs:
       - name: TypeScript check
         run: pnpm -C apps/desktop exec tsc --noEmit
 
+      - name: Configure macOS code signing
+        if: runner.os == 'macOS'
+        env:
+          HAS_CERT: ${{ secrets.APPLE_CERTIFICATE != '' }}
+          SIGNING_ID: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+        run: |
+          if [ -z "$SIGNING_ID" ] && [ "$HAS_CERT" != "true" ]; then
+            echo "APPLE_SIGNING_IDENTITY=-" >> "$GITHUB_ENV"
+            echo "Using ad-hoc macOS bundle signing (no APPLE_CERTIFICATE configured)"
+          fi
+
       - name: Build Tauri app
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY || env.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_KEY_PATH: ${{ secrets.APPLE_API_KEY_PATH }}
         with:
           projectPath: apps/desktop
           tauriScript: pnpm tauri
           releaseId: ${{ needs.create-release.outputs.release_id }}
           args: --target ${{ matrix.target }}
+
+      - name: Verify macOS app bundle signature
+        if: runner.os == 'macOS'
+        run: |
+          APP_PATH="apps/desktop/src-tauri/target/${{ matrix.target }}/release/bundle/macos/ApiArk.app"
+          codesign -dvvv "$APP_PATH"
+          codesign --verify --deep --strict --verbose=4 "$APP_PATH"
 
       - name: Upload portable Windows EXE
         if: matrix.label == 'windows-x86_64'
