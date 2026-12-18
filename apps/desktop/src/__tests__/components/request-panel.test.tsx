@@ -16,6 +16,10 @@ vi.mock("react-i18next", () => ({
           "request.auth": "Auth",
           "request.scripts": "Scripts",
           "request.tests": "Tests",
+          "request.preRequest": "Pre-Request",
+          "request.postResponse": "Post-Response",
+          "request.assertions": "Assertions",
+          "request.testScript": "Test Script",
           "request.value": "Value",
           "request.field": "Field",
           "body.none": "None",
@@ -216,5 +220,85 @@ describe("RequestPanel BodyEditor layout", () => {
     expect(formDataWrapper.className).toContain("flex-1");
     expect(formDataWrapper.className).toContain("overflow-auto");
     expect(screen.queryByTestId("mock-code-editor")).toBeNull();
+  });
+
+  it("fills available vertical space in Scripts tab and switches between Pre-Request and Post-Response", () => {
+    mockActiveTab = {
+      ...makeTab({ type: "none", content: "", formData: [] }),
+      preRequestScript: "ark.env.set('a', '1');",
+      postResponseScript: "console.log(ark.response.status);",
+    };
+
+    const { container } = render(<RequestPanel />);
+    const root = container.firstElementChild as HTMLElement;
+    const tabContent = root.children[1] as HTMLElement;
+
+    fireEvent.click(screen.getByRole("button", { name: "Scripts" }));
+
+    expect(tabContent.className).toContain("flex");
+    expect(tabContent.className).toContain("flex-col");
+    expect(tabContent.className).toContain("overflow-hidden");
+
+    const scriptsRoot = tabContent.firstElementChild as HTMLElement;
+    expect(scriptsRoot.className).toContain("flex");
+    expect(scriptsRoot.className).toContain("min-h-0");
+    expect(scriptsRoot.className).toContain("flex-1");
+    expect(scriptsRoot.className).toContain("flex-col");
+    expect(scriptsRoot.className).toContain("overflow-hidden");
+
+    let editor = screen.getByTestId("mock-code-editor");
+    expect(editor).toHaveAttribute("data-height", "100%");
+    expect(editor).toHaveAttribute("data-language", "javascript");
+    expect(editor).toHaveAttribute("data-value", "ark.env.set('a', '1');");
+    expect(editor.parentElement?.className).toContain("min-h-0");
+    expect(editor.parentElement?.className).toContain("flex-1");
+    expect(editor.parentElement?.className).toContain("overflow-hidden");
+
+    fireEvent.click(screen.getByRole("button", { name: "Post-Response" }));
+
+    editor = screen.getByTestId("mock-code-editor");
+    expect(editor).toHaveAttribute("data-height", "100%");
+    expect(editor).toHaveAttribute("data-language", "javascript");
+    expect(editor).toHaveAttribute("data-value", "console.log(ark.response.status);");
+  });
+
+  it("fills available vertical space in Tests tab and switches between Assertions and Test Script", () => {
+    mockActiveTab = {
+      ...makeTab({ type: "none", content: "", formData: [] }),
+      assertions: "status: 200",
+      testScript: "ark.test('ok', () => {});",
+    };
+
+    const { container } = render(<RequestPanel />);
+    const root = container.firstElementChild as HTMLElement;
+    const tabContent = root.children[1] as HTMLElement;
+
+    fireEvent.click(screen.getByRole("button", { name: "Tests" }));
+
+    expect(tabContent.className).toContain("flex");
+    expect(tabContent.className).toContain("flex-col");
+    expect(tabContent.className).toContain("overflow-hidden");
+
+    const testsRoot = tabContent.firstElementChild as HTMLElement;
+    expect(testsRoot.className).toContain("flex");
+    expect(testsRoot.className).toContain("min-h-0");
+    expect(testsRoot.className).toContain("flex-1");
+    expect(testsRoot.className).toContain("flex-col");
+    expect(testsRoot.className).toContain("overflow-hidden");
+
+    let editor = screen.getByTestId("mock-code-editor");
+    expect(editor).toHaveAttribute("data-height", "100%");
+    expect(editor).toHaveAttribute("data-language", "yaml");
+    expect(editor).toHaveAttribute("data-value", "status: 200");
+    expect(editor.parentElement?.className).toContain("min-h-0");
+    expect(editor.parentElement?.className).toContain("flex-1");
+    expect(editor.parentElement?.className).toContain("overflow-hidden");
+
+    fireEvent.click(screen.getByRole("button", { name: "Test Script" }));
+
+    editor = screen.getByTestId("mock-code-editor");
+    expect(editor).toHaveAttribute("data-height", "100%");
+    expect(editor).toHaveAttribute("data-language", "javascript");
+    expect(editor).toHaveAttribute("data-value", "ark.test('ok', () => {});");
   });
 });

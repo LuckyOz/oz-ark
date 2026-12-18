@@ -368,36 +368,9 @@ export function ResponsePanel({ excludeBody = false }: { excludeBody?: boolean }
     );
   }
 
-  // Error state
-  if (error) {
-    return (
-      <div className="flex flex-1 flex-col overflow-hidden">
-        <ResponseTabs
-          activeTab={resolvedTab}
-          setActiveTab={setActiveTab}
-          excludeBody={excludeBody}
-          response={null}
-          hasTestResults={hasTestResults}
-          failedCount={failedCount}
-          consoleCount={consoleOutput.length}
-          savedCount={savedResponses.length}
-        />
-        <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center" role="alert">
-          <AlertCircle className="h-10 w-10 text-red-500" aria-hidden="true" />
-          <div>
-            <p className="text-sm font-medium text-red-400">{error.message}</p>
-            {error.suggestion && (
-              <p className="mt-1 text-xs text-[var(--color-text-muted)]">{error.suggestion}</p>
-            )}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
-      {/* Tabs — always on top */}
+      {/* Tabs -- always on top */}
       <ResponseTabs
         activeTab={resolvedTab}
         setActiveTab={setActiveTab}
@@ -409,15 +382,28 @@ export function ResponsePanel({ excludeBody = false }: { excludeBody?: boolean }
         savedCount={savedResponses.length}
       />
 
-      {/* Status bar — below tabs, always visible when response exists */}
+      {/* Status bar -- below tabs, always visible when response exists */}
       {response && (resolvedTab === "body" || resolvedTab === "headers" || resolvedTab === "cookies" || resolvedTab === "timing") && (
         <div className="border-b border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5">
           <ResponseStatusSummary response={response} />
         </div>
       )}
 
+      {/* Error state: shown only in Body tab (ResponseBodyPanel handles it in split-body mode) */}
+      {error && resolvedTab === "body" && (
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center" role="alert">
+          <AlertCircle className="h-10 w-10 text-red-500" aria-hidden="true" />
+          <div>
+            <p className="text-sm font-medium text-red-400">{error.message}</p>
+            {error.suggestion && (
+              <p className="mt-1 text-xs text-[var(--color-text-muted)]">{error.suggestion}</p>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Empty state */}
-      {!response && resolvedTab !== "code" && resolvedTab !== "tests" && resolvedTab !== "console" && resolvedTab !== "saved" && (
+      {!response && !(error && resolvedTab === "body") && resolvedTab !== "code" && resolvedTab !== "tests" && resolvedTab !== "console" && resolvedTab !== "saved" && (
         <EmptyState
           icon={<RocketIcon />}
           title={t("response.noResponse")}
@@ -703,7 +689,7 @@ function ResponseTabs({
   };
 
   return (
-    <div className="flex gap-0 overflow-x-auto border-b border-[var(--color-border)] bg-[var(--color-surface)]">
+    <div className="flex shrink-0 gap-0 overflow-x-auto border-b border-[var(--color-border)] bg-[var(--color-surface)]">
       {TAB_IDS.map((tabId) => (
         <button
           key={tabId}

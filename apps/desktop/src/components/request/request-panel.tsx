@@ -102,7 +102,7 @@ export function RequestPanel() {
       {/* Tab content */}
       <div
         className={`min-h-0 flex-1 p-3 ${
-          activeTab === "body"
+          activeTab === "body" || activeTab === "scripts" || activeTab === "tests"
             ? "flex flex-col overflow-hidden"
             : "overflow-auto"
         }`}
@@ -396,37 +396,62 @@ function ScriptsEditor({
   onPostResponseChange: (script: string | null) => void;
 }) {
   const { t } = useTranslation();
+  const [activeSection, setActiveSection] = useState<"pre" | "post">("pre");
+  const isPre = activeSection === "pre";
+
   return (
-    <div className="space-y-4">
-      <div>
-        <label className="mb-1.5 block text-xs font-medium text-[var(--color-text-secondary)]">
+    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden">
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setActiveSection("pre")}
+          className={`flex items-center gap-1.5 rounded px-3 py-1 text-xs transition-colors ${
+            isPre
+              ? "bg-blue-600 text-white"
+              : "bg-[var(--color-elevated)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+          }`}
+        >
           {t("request.preRequest")}
-        </label>
-        <p className="mb-2 text-xs text-[var(--color-text-dimmed)]">
-          Runs before the request is sent. Use <code className="rounded bg-[var(--color-elevated)] px-1">ark.env.set()</code>, <code className="rounded bg-[var(--color-elevated)] px-1">ark.request.setHeader()</code>, etc.
-        </p>
-        <CodeEditor
-          value={preRequestScript ?? ""}
-          onChange={(v) => onPreRequestChange(v || null)}
-          language="javascript"
-          height="150px"
-          placeholder="// ark.env.set('token', 'abc123');"
-        />
+          {preRequestScript && (
+            <span className={`inline-block h-1.5 w-1.5 rounded-full ${isPre ? "bg-white" : "bg-blue-500"}`} />
+          )}
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveSection("post")}
+          className={`flex items-center gap-1.5 rounded px-3 py-1 text-xs transition-colors ${
+            !isPre
+              ? "bg-blue-600 text-white"
+              : "bg-[var(--color-elevated)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+          }`}
+        >
+          {t("request.postResponse")}
+          {postResponseScript && (
+            <span className={`inline-block h-1.5 w-1.5 rounded-full ${!isPre ? "bg-white" : "bg-blue-500"}`} />
+          )}
+        </button>
       </div>
 
-      <div>
-        <label className="mb-1.5 block text-xs font-medium text-[var(--color-text-secondary)]">
-          {t("request.postResponse")}
-        </label>
-        <p className="mb-2 text-xs text-[var(--color-text-dimmed)]">
-          Runs after the response is received. Access response via <code className="rounded bg-[var(--color-elevated)] px-1">ark.response.json()</code>, <code className="rounded bg-[var(--color-elevated)] px-1">ark.response.status</code>, etc.
-        </p>
+      <p className="shrink-0 text-xs text-[var(--color-text-dimmed)]">
+        {isPre ? (
+          <>
+            Runs before the request is sent. Use <code className="rounded bg-[var(--color-elevated)] px-1">ark.env.set()</code>, <code className="rounded bg-[var(--color-elevated)] px-1">ark.request.setHeader()</code>, etc.
+          </>
+        ) : (
+          <>
+            Runs after the response is received. Access response via <code className="rounded bg-[var(--color-elevated)] px-1">ark.response.json()</code>, <code className="rounded bg-[var(--color-elevated)] px-1">ark.response.status</code>, etc.
+          </>
+        )}
+      </p>
+
+      <div className="min-h-0 flex-1 overflow-hidden">
         <CodeEditor
-          value={postResponseScript ?? ""}
-          onChange={(v) => onPostResponseChange(v || null)}
+          key={activeSection}
+          value={(isPre ? preRequestScript : postResponseScript) ?? ""}
+          onChange={(v) => (isPre ? onPreRequestChange(v || null) : onPostResponseChange(v || null))}
           language="javascript"
-          height="150px"
-          placeholder="// const body = ark.response.json();"
+          height="100%"
+          placeholder={isPre ? "// ark.env.set('token', 'abc123');" : "// const body = ark.response.json();"}
         />
       </div>
     </div>
@@ -445,37 +470,62 @@ function TestsEditor({
   onTestScriptChange: (script: string | null) => void;
 }) {
   const { t } = useTranslation();
+  const [activeSection, setActiveSection] = useState<"assertions" | "script">("assertions");
+  const isAssertions = activeSection === "assertions";
+
   return (
-    <div className="space-y-4">
-      <div>
-        <label className="mb-1.5 block text-xs font-medium text-[var(--color-text-secondary)]">
+    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden">
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setActiveSection("assertions")}
+          className={`flex items-center gap-1.5 rounded px-3 py-1 text-xs transition-colors ${
+            isAssertions
+              ? "bg-blue-600 text-white"
+              : "bg-[var(--color-elevated)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+          }`}
+        >
           {t("request.assertions")}
-        </label>
-        <p className="mb-2 text-xs text-[var(--color-text-dimmed)]">
-          Declarative checks. E.g. <code className="rounded bg-[var(--color-elevated)] px-1">status: 200</code>, <code className="rounded bg-[var(--color-elevated)] px-1">{"body.id: { type: string }"}</code>
-        </p>
-        <CodeEditor
-          value={assertions ?? ""}
-          onChange={(v) => onAssertionsChange(v || null)}
-          language="yaml"
-          height="130px"
-          placeholder="status: 200"
-        />
+          {assertions && (
+            <span className={`inline-block h-1.5 w-1.5 rounded-full ${isAssertions ? "bg-white" : "bg-blue-500"}`} />
+          )}
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveSection("script")}
+          className={`flex items-center gap-1.5 rounded px-3 py-1 text-xs transition-colors ${
+            !isAssertions
+              ? "bg-blue-600 text-white"
+              : "bg-[var(--color-elevated)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+          }`}
+        >
+          {t("request.testScript")}
+          {testScript && (
+            <span className={`inline-block h-1.5 w-1.5 rounded-full ${!isAssertions ? "bg-white" : "bg-blue-500"}`} />
+          )}
+        </button>
       </div>
 
-      <div>
-        <label className="mb-1.5 block text-xs font-medium text-[var(--color-text-secondary)]">
-          {t("request.testScript")}
-        </label>
-        <p className="mb-2 text-xs text-[var(--color-text-dimmed)]">
-          Write tests using <code className="rounded bg-[var(--color-elevated)] px-1">ark.test()</code> and <code className="rounded bg-[var(--color-elevated)] px-1">ark.expect()</code>.
-        </p>
+      <p className="shrink-0 text-xs text-[var(--color-text-dimmed)]">
+        {isAssertions ? (
+          <>
+            Declarative checks. E.g. <code className="rounded bg-[var(--color-elevated)] px-1">status: 200</code>, <code className="rounded bg-[var(--color-elevated)] px-1">{"body.id: { type: string }"}</code>
+          </>
+        ) : (
+          <>
+            Write tests using <code className="rounded bg-[var(--color-elevated)] px-1">ark.test()</code> and <code className="rounded bg-[var(--color-elevated)] px-1">ark.expect()</code>.
+          </>
+        )}
+      </p>
+
+      <div className="min-h-0 flex-1 overflow-hidden">
         <CodeEditor
-          value={testScript ?? ""}
-          onChange={(v) => onTestScriptChange(v || null)}
-          language="javascript"
-          height="150px"
-          placeholder='ark.test("status is 200", function() { ... });'
+          key={activeSection}
+          value={(isAssertions ? assertions : testScript) ?? ""}
+          onChange={(v) => (isAssertions ? onAssertionsChange(v || null) : onTestScriptChange(v || null))}
+          language={isAssertions ? "yaml" : "javascript"}
+          height="100%"
+          placeholder={isAssertions ? "status: 200" : 'ark.test("status is 200", function() { ... });'}
         />
       </div>
     </div>
