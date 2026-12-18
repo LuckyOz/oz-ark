@@ -495,7 +495,7 @@ function ProtocolView({
           <Breadcrumb />
           <UrlBar ref={urlBarRef} />
           {isTabbed ? (
-            <div className="flex flex-1 flex-col overflow-hidden">
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
               {/* Tabbed layout panel switcher */}
               <div className="flex shrink-0 border-b border-[var(--color-border)] bg-[var(--color-surface)]">
                 <button
@@ -519,13 +519,13 @@ function ProtocolView({
                   Response
                 </button>
               </div>
-              <div className="flex flex-1 flex-col overflow-hidden">
+              <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
                 {tabbedActivePanel === "request" ? (
-                  <div data-tour="request-panel" className="flex flex-1 flex-col overflow-hidden">
+                  <div data-tour="request-panel" className="flex min-h-0 flex-1 flex-col overflow-hidden">
                     <RequestPanel />
                   </div>
                 ) : (
-                  <div data-tour="response-panel" className="flex flex-1 flex-col overflow-hidden">
+                  <div data-tour="response-panel" className="flex min-h-0 flex-1 flex-col overflow-hidden">
                     <ResponsePanel />
                   </div>
                 )}
@@ -582,12 +582,12 @@ function ProtocolView({
           ) : (
             <div
               ref={containerRef}
-              className={`flex flex-1 overflow-hidden ${isVertical ? "flex-col" : "flex-row"}`}
+              className={`flex min-h-0 flex-1 overflow-hidden ${isVertical ? "flex-col" : "flex-row"}`}
             >
               <div
                 ref={requestPanelRef}
                 data-tour="request-panel"
-                className="flex shrink-0 flex-col overflow-hidden"
+                className="flex min-h-0 min-w-0 shrink-0 flex-col overflow-hidden"
                 style={isVertical
                   ? { height: `${panelRatio * 100}%` }
                   : { width: `${panelRatio * 100}%` }

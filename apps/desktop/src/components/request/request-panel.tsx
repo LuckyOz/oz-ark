@@ -66,7 +66,7 @@ export function RequestPanel() {
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       {/* Tab bar */}
-      <div className="flex gap-0 overflow-x-auto border-b border-[var(--color-border)] bg-[var(--color-surface)]">
+      <div className="flex shrink-0 gap-0 overflow-x-auto border-b border-[var(--color-border)] bg-[var(--color-surface)]">
         {TAB_IDS.map((tabId) => (
           <button
             key={tabId}
@@ -100,7 +100,13 @@ export function RequestPanel() {
       </div>
 
       {/* Tab content */}
-      <div className="min-h-0 flex-1 overflow-auto p-3">
+      <div
+        className={`min-h-0 flex-1 p-3 ${
+          activeTab === "body"
+            ? "flex flex-col overflow-hidden"
+            : "overflow-auto"
+        }`}
+      >
         {activeTab === "params" && (
           <div className="relative space-y-4">
             <PathVariablesEditor
@@ -485,9 +491,9 @@ function BodyEditor({
 }) {
   const { t } = useTranslation();
   return (
-    <div className="space-y-3">
+    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden">
       {/* Body type selector */}
-      <div className="flex gap-2">
+      <div className="flex shrink-0 flex-wrap gap-2">
         {BODY_TYPE_IDS.map((btId) => (
           <button
             key={btId}
@@ -505,29 +511,35 @@ function BodyEditor({
 
       {/* Body content */}
       {body.type !== "none" && body.type !== "form-data" && body.type !== "urlencoded" && (
-        <CodeEditor
-          value={body.content}
-          onChange={(v) => onChange({ ...body, content: v })}
-          language={body.type === "json" ? "json" : body.type === "xml" ? "xml" : "plaintext"}
-          height="220px"
-          placeholder={body.type === "json" ? '{\n  "key": "value"\n}' : ""}
-        />
+        <div className="min-h-0 flex-1 overflow-hidden">
+          <CodeEditor
+            value={body.content}
+            onChange={(v) => onChange({ ...body, content: v })}
+            language={body.type === "json" ? "json" : body.type === "xml" ? "xml" : "plaintext"}
+            height="100%"
+            placeholder={body.type === "json" ? '{\n  "key": "value"\n}' : ""}
+          />
+        </div>
       )}
 
       {body.type === "urlencoded" && (
-        <KeyValueEditor
-          pairs={body.formData.length > 0 ? body.formData : [{ id: `kv_formdata_${Date.now()}`, key: "", value: "", enabled: true }]}
-          onChange={(formData) => onChange({ ...body, formData })}
-          keyPlaceholder="Field"
-          valuePlaceholder={t("request.value")}
-        />
+        <div className="min-h-0 flex-1 overflow-auto">
+          <KeyValueEditor
+            pairs={body.formData.length > 0 ? body.formData : [{ id: `kv_formdata_${Date.now()}`, key: "", value: "", enabled: true }]}
+            onChange={(formData) => onChange({ ...body, formData })}
+            keyPlaceholder="Field"
+            valuePlaceholder={t("request.value")}
+          />
+        </div>
       )}
 
       {body.type === "form-data" && (
-        <FormDataEditor
-          pairs={body.formData.length > 0 ? body.formData : [{ id: `kv_formdata_${Date.now()}`, key: "", value: "", enabled: true }]}
-          onChange={(formData) => onChange({ ...body, formData })}
-        />
+        <div className="min-h-0 flex-1 overflow-auto">
+          <FormDataEditor
+            pairs={body.formData.length > 0 ? body.formData : [{ id: `kv_formdata_${Date.now()}`, key: "", value: "", enabled: true }]}
+            onChange={(formData) => onChange({ ...body, formData })}
+          />
+        </div>
       )}
     </div>
   );
