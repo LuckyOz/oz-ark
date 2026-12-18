@@ -6,7 +6,7 @@
 
 **Local-First, Git-Friendly Desktop API Client Powered by Plain YAML Files**
 
-[![Version](https://img.shields.io/badge/version-v0.4.16-4f46e5?style=flat-square)](https://github.com/LuckyOz/oz-ark/releases)
+[![Version](https://img.shields.io/badge/version-v0.4.19-4f46e5?style=flat-square)](https://github.com/LuckyOz/oz-ark/releases)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-2a2a2e?style=flat-square)](#-installation--quick-start)
 [![Stack](https://img.shields.io/badge/stack-Tauri%202%20%2B%20React%20%2B%20Rust-0f0f11?style=flat-square)](#-development--build-from-source)
 [![Local-First](https://img.shields.io/badge/storage-100%25%20Local%20YAML-22c55e?style=flat-square)](docs/schema.md)

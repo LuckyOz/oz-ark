@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (e.g. v0.4.14)"
+        description: "Release tag (e.g. v0.4.18)"
         required: true
         type: string
 
@@ -27,19 +27,75 @@ jobs:
     steps:
       - name: Determine tag
         id: tag
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "tag=${{ inputs.tag }}" >> "$GITHUB_OUTPUT"
+            TAG="$(printf '%s' "$INPUT_TAG" | xargs)"
           else
-            echo "tag=${GITHUB_REF#refs/tags/}" >> "$GITHUB_OUTPUT"
+            TAG="${GITHUB_REF#refs/tags/}"
           fi
+          if [ -z "$TAG" ] || [ "${TAG#v}" = "$TAG" ]; then
+            echo "::error::Invalid release tag '$TAG'. Expected a tag starting with 'v' (e.g. v0.4.18)."
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
-      - name: Create Release
+      - name: Checkout tag
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ steps.tag.outputs.tag }}
+
+      - name: Validate version matches tag
+        env:
+          RELEASE_TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const tag = process.env.RELEASE_TAG;
+            const tagVersion = tag.replace(/^v/, "");
+
+            const tauriConf = JSON.parse(
+              fs.readFileSync("apps/desktop/src-tauri/tauri.conf.json", "utf8")
+            );
+            const cargoToml = fs.readFileSync("apps/desktop/src-tauri/Cargo.toml", "utf8");
+            const pkgMatch = cargoToml.match(/^\[package\][\s\S]*?^version\s*=\s*"([^"]+)"/m);
+            const cargoVersion = pkgMatch ? pkgMatch[1] : null;
+
+            if (tauriConf.version !== tagVersion) {
+              console.error(
+                `Version mismatch: tauri.conf.json has "${tauriConf.version}", expected "${tagVersion}" for tag "${tag}"`
+              );
+              process.exit(1);
+            }
+            if (cargoVersion !== tagVersion) {
+              console.error(
+                `Version mismatch: Cargo.toml has "${cargoVersion}", expected "${tagVersion}" for tag "${tag}"`
+              );
+              process.exit(1);
+            }
+            console.log(`Verified tag ${tag} matches tauri.conf.json and Cargo.toml (${tagVersion})`);
+          '
+
+      - name: Create or reuse release
         id: create
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
+        env:
+          RELEASE_TAG: ${{ steps.tag.outputs.tag }}
         with:
           script: |
-            const tag = '${{ steps.tag.outputs.tag }}';
+            const tag = process.env.RELEASE_TAG;
+            const releases = await github.paginate(github.rest.repos.listReleases, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              per_page: 100,
+            });
+            const existing = releases.find((r) => r.tag_name === tag);
+            if (existing) {
+              core.info(`Reusing existing release ${existing.id} for tag ${tag} (draft=${existing.draft})`);
+              return existing.id;
+            }
+
             const { data } = await github.rest.repos.createRelease({
               owner: context.repo.owner,
               repo: context.repo.repo,
@@ -51,55 +107,51 @@ jobs:
             });
             return data.id;
 
-  build-desktop:
+  build-release:
     needs: create-release
     strategy:
       fail-fast: false
       matrix:
         include:
-          - platform: ubuntu-22.04
-            target: x86_64-unknown-linux-gnu
-            label: linux-x86_64
-          - platform: windows-latest
-            target: x86_64-pc-windows-msvc
-            label: windows-x86_64
-          - platform: macos-latest
-            target: aarch64-apple-darwin
-            label: macos-arm64
-          - platform: macos-latest
-            target: x86_64-apple-darwin
-            label: macos-x86_64
+          - os: linux
+            platform: ubuntu-22.04
+            targets: x86_64-unknown-linux-gnu
+          - os: windows
+            platform: windows-latest
+            targets: x86_64-pc-windows-msvc
+          - os: macos
+            platform: macos-latest
+            targets: aarch64-apple-darwin, x86_64-apple-darwin
 
     runs-on: ${{ matrix.platform }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.create-release.outputs.tag }}
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v5
         with:
           version: 10
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: pnpm
 
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.target }}
+          targets: ${{ matrix.targets }}
 
       - name: Cache Rust
-        uses: actions/cache@v4
+        uses: Swatinem/rust-cache@v2
         with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            apps/desktop/src-tauri/target
-          key: ${{ matrix.label }}-cargo-${{ hashFiles('apps/desktop/src-tauri/Cargo.lock') }}
-          restore-keys: |
-            ${{ matrix.label }}-cargo-
+          workspaces: |
+            apps/desktop/src-tauri -> target
+            apps/cli -> target
+          key: ${{ matrix.os }}-release
 
       - name: Install Linux dependencies
-        if: runner.os == 'Linux'
+        if: matrix.os == 'linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y \
@@ -117,7 +169,7 @@ jobs:
 
       - name: Configure macOS code signing
         id: macos-sign
-        if: runner.os == 'macOS'
+        if: matrix.os == 'macos'
         env:
           SECRET_APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           SECRET_APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
@@ -162,153 +214,215 @@ jobs:
             echo "Using ad-hoc macOS bundle signing (no APPLE_CERTIFICATE configured)"
           fi
 
-      - name: Build Tauri app
-        uses: tauri-apps/tauri-action@v0
+      - name: Build Tauri app (Linux & Windows)
+        if: matrix.os != 'macos'
+        uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           projectPath: apps/desktop
           tauriScript: pnpm tauri
           releaseId: ${{ needs.create-release.outputs.release_id }}
-          args: --target ${{ matrix.target }} ${{ steps.macos-sign.outputs.extra_args }}
+          args: --target ${{ matrix.targets }}
+          retryAttempts: 2
 
-      - name: Verify macOS app bundle signature
-        if: runner.os == 'macOS'
-        run: |
-          APP_PATH="apps/desktop/src-tauri/target/${{ matrix.target }}/release/bundle/macos/ApiArk.app"
-          codesign -dvvv "$APP_PATH"
-          codesign --verify --deep --strict --verbose=4 "$APP_PATH"
-
-      - name: Upload portable Windows EXE
-        if: matrix.label == 'windows-x86_64'
-        uses: actions/github-script@v7
+      - name: Build Tauri app (macOS ARM64)
+        if: matrix.os == 'macos'
+        uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          script: |
-            const fs = require('fs');
-            const version = '${{ needs.create-release.outputs.tag }}'.replace(/^v/, '');
-            const exePath = 'apps/desktop/src-tauri/target/${{ matrix.target }}/release/apiark.exe';
-            const name = `ApiArk_${version}_x64-portable.exe`;
-            if (fs.existsSync(exePath)) {
-              await github.rest.repos.uploadReleaseAsset({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                release_id: ${{ needs.create-release.outputs.release_id }},
-                name,
-                data: fs.readFileSync(exePath),
-              });
-            }
+          projectPath: apps/desktop
+          tauriScript: pnpm tauri
+          releaseId: ${{ needs.create-release.outputs.release_id }}
+          args: --target aarch64-apple-darwin ${{ steps.macos-sign.outputs.extra_args }}
+          retryAttempts: 2
 
-      - name: Upload remaining installers
-        uses: actions/github-script@v7
+      - name: Verify macOS ARM64 app bundle signature
+        if: matrix.os == 'macos'
+        run: |
+          APP_PATH="apps/desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/macos/ApiArk.app"
+          codesign -dvvv "$APP_PATH"
+          codesign --verify --deep --strict --verbose=4 "$APP_PATH"
+
+      - name: Build Tauri app (macOS x86_64)
+        if: matrix.os == 'macos'
+        uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: apps/desktop
+          tauriScript: pnpm tauri
+          releaseId: ${{ needs.create-release.outputs.release_id }}
+          args: --target x86_64-apple-darwin ${{ steps.macos-sign.outputs.extra_args }}
+          retryAttempts: 2
+
+      - name: Verify macOS x86_64 app bundle signature
+        if: matrix.os == 'macos'
+        run: |
+          APP_PATH="apps/desktop/src-tauri/target/x86_64-apple-darwin/release/bundle/macos/ApiArk.app"
+          codesign -dvvv "$APP_PATH"
+          codesign --verify --deep --strict --verbose=4 "$APP_PATH"
+
+      - name: Build CLI (Linux & Windows)
+        if: matrix.os != 'macos'
+        working-directory: apps/cli
+        run: cargo build --release --target ${{ matrix.targets }}
+
+      - name: Build CLI (macOS ARM64 & x86_64)
+        if: matrix.os == 'macos'
+        working-directory: apps/cli
+        run: |
+          cargo build --release --target aarch64-apple-darwin
+          cargo build --release --target x86_64-apple-darwin
+
+      - name: Upload portable EXE, CLI binaries, and remaining installers
+        uses: actions/github-script@v8
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_ID: ${{ needs.create-release.outputs.release_id }}
+          RELEASE_TAG: ${{ needs.create-release.outputs.tag }}
+          MATRIX_OS: ${{ matrix.os }}
         with:
           script: |
             const fs = require('fs');
             const path = require('path');
-            const bundleDir = 'apps/desktop/src-tauri/target/${{ matrix.target }}/release/bundle';
-            const exts = ['.AppImage', '.deb', '.rpm', '.dmg', '.msi', '-setup.exe'];
-            const files = [];
-            function walk(dir) {
-              if (!fs.existsSync(dir)) return;
-              for (const entry of fs.readdirSync(dir)) {
-                const full = path.join(dir, entry);
-                if (fs.statSync(full).isDirectory()) walk(full);
-                else if (exts.some(ext => entry.endsWith(ext))) files.push(full);
-              }
-            }
-            walk(bundleDir);
-            for (const file of files) {
-              try {
-                await github.rest.repos.uploadReleaseAsset({
-                  owner: context.repo.owner,
-                  repo: context.repo.repo,
-                  release_id: ${{ needs.create-release.outputs.release_id }},
-                  name: path.basename(file),
-                  data: fs.readFileSync(file),
-                });
-              } catch (e) {
-                if (e.status !== 422) throw e;
-              }
-            }
 
-  build-cli:
-    needs: create-release
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - platform: ubuntu-22.04
-            target: x86_64-unknown-linux-gnu
-            label: linux-x86_64
-            ext: ""
-          - platform: windows-latest
-            target: x86_64-pc-windows-msvc
-            label: windows-x86_64
-            ext: ".exe"
-          - platform: macos-latest
-            target: aarch64-apple-darwin
-            label: macos-arm64
-            ext: ""
-          - platform: macos-latest
-            target: x86_64-apple-darwin
-            label: macos-x86_64
-            ext: ""
+            const release_id = Number(process.env.RELEASE_ID);
+            const version = process.env.RELEASE_TAG.replace(/^v/, '');
+            const matrixOs = process.env.MATRIX_OS;
+            const { owner, repo } = context.repo;
 
-    runs-on: ${{ matrix.platform }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ matrix.target }}
-
-      - name: Cache Rust
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            apps/cli/target
-          key: cli-${{ matrix.label }}-${{ hashFiles('apps/cli/Cargo.lock') }}
-
-      - name: Build CLI
-        working-directory: apps/cli
-        run: cargo build --release --target ${{ matrix.target }}
-
-      - name: Upload CLI to release
-        uses: actions/github-script@v7
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          script: |
-            const fs = require('fs');
-            const src = 'apps/cli/target/${{ matrix.target }}/release/apiark${{ matrix.ext }}';
-            const name = 'apiark-cli-${{ matrix.label }}${{ matrix.ext }}';
-            await github.rest.repos.uploadReleaseAsset({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              release_id: ${{ needs.create-release.outputs.release_id }},
-              name,
-              data: fs.readFileSync(src),
+            const existingList = await github.paginate(github.rest.repos.listReleaseAssets, {
+              owner,
+              repo,
+              release_id,
+              per_page: 100,
             });
+            const existing = new Map(existingList.map((a) => [a.name, a]));
+
+            async function uploadAsset(filePath, name, { replace }) {
+              if (!fs.existsSync(filePath)) {
+                throw new Error(`Expected release artifact not found: ${filePath}`);
+              }
+              const old = existing.get(name);
+              if (old) {
+                if (!replace) {
+                  core.info(`Asset ${name} already uploaded, skipping.`);
+                  return;
+                }
+                core.info(`Deleting existing asset ${name} (id=${old.id}) before re-upload.`);
+                await github.rest.repos.deleteReleaseAsset({
+                  owner,
+                  repo,
+                  asset_id: old.id,
+                });
+                existing.delete(name);
+              }
+              try {
+                const { data } = await github.rest.repos.uploadReleaseAsset({
+                  owner,
+                  repo,
+                  release_id,
+                  name,
+                  data: fs.readFileSync(filePath),
+                });
+                existing.set(name, data);
+                core.info(`Uploaded ${name}`);
+              } catch (e) {
+                if (!replace && e.status === 422) {
+                  core.info(`Asset ${name} already exists (422), skipping.`);
+                  return;
+                }
+                throw e;
+              }
+            }
+
+            async function uploadBundleInstallers(bundleDir) {
+              const exts = ['.AppImage', '.deb', '.rpm', '.dmg', '.msi', '-setup.exe'];
+              const files = [];
+              function walk(dir) {
+                if (!fs.existsSync(dir)) return;
+                for (const entry of fs.readdirSync(dir)) {
+                  const full = path.join(dir, entry);
+                  if (fs.statSync(full).isDirectory()) walk(full);
+                  else if (exts.some((ext) => entry.endsWith(ext))) files.push(full);
+                }
+              }
+              walk(bundleDir);
+              for (const file of files) {
+                await uploadAsset(file, path.basename(file), { replace: false });
+              }
+            }
+
+            if (matrixOs === 'windows') {
+              await uploadAsset(
+                'apps/desktop/src-tauri/target/x86_64-pc-windows-msvc/release/apiark.exe',
+                `ApiArk_${version}_x64-portable.exe`,
+                { replace: true }
+              );
+              await uploadAsset(
+                'apps/cli/target/x86_64-pc-windows-msvc/release/apiark.exe',
+                'apiark-cli-windows-x86_64.exe',
+                { replace: true }
+              );
+              await uploadBundleInstallers(
+                'apps/desktop/src-tauri/target/x86_64-pc-windows-msvc/release/bundle'
+              );
+            } else if (matrixOs === 'linux') {
+              await uploadAsset(
+                'apps/cli/target/x86_64-unknown-linux-gnu/release/apiark',
+                'apiark-cli-linux-x86_64',
+                { replace: true }
+              );
+              await uploadBundleInstallers(
+                'apps/desktop/src-tauri/target/x86_64-unknown-linux-gnu/release/bundle'
+              );
+            } else if (matrixOs === 'macos') {
+              await uploadAsset(
+                'apps/cli/target/aarch64-apple-darwin/release/apiark',
+                'apiark-cli-macos-arm64',
+                { replace: true }
+              );
+              await uploadAsset(
+                'apps/cli/target/x86_64-apple-darwin/release/apiark',
+                'apiark-cli-macos-x86_64',
+                { replace: true }
+              );
+              await uploadBundleInstallers(
+                'apps/desktop/src-tauri/target/aarch64-apple-darwin/release/bundle'
+              );
+              await uploadBundleInstallers(
+                'apps/desktop/src-tauri/target/x86_64-apple-darwin/release/bundle'
+              );
+            }
 
   publish-release:
-    needs: [create-release, build-desktop, build-cli]
-    if: always() && needs.create-release.result == 'success'
+    needs: [create-release, build-release]
     runs-on: ubuntu-latest
     steps:
       - name: Publish Release
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_ID: ${{ needs.create-release.outputs.release_id }}
         with:
           script: |
-            await github.rest.repos.updateRelease({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              release_id: ${{ needs.create-release.outputs.release_id }},
-              draft: false,
+            const release_id = Number(process.env.RELEASE_ID);
+            const { owner, repo } = context.repo;
+            const { data } = await github.rest.repos.getRelease({
+              owner,
+              repo,
+              release_id,
             });
+            if (data.draft) {
+              await github.rest.repos.updateRelease({
+                owner,
+                repo,
+                release_id,
+                draft: false,
+              });
+              core.info(`Published release ${release_id}`);
+            } else {
+              core.info(`Release ${release_id} is already published.`);
+            }

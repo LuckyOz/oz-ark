@@ -1,17 +1,17 @@
 {
-    "version": "0.3.2",
+    "version": "0.4.19",
     "description": "Local-first API development platform",
-    "homepage": "https://github.com/berbicanes/apiark",
+    "homepage": "https://github.com/LuckyOz/oz-ark",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/berbicanes/apiark/releases/download/v0.3.2/ApiArk_0.3.2_x64-setup.exe#/dl.7z",
+            "url": "https://github.com/LuckyOz/oz-ark/releases/download/v0.4.19/ApiArk_0.4.19_x64-setup.exe#/dl.7z",
             "hash": ""
         }
     },
     "installer": {
         "script": [
-            "Start-Process \"$dir\\ApiArk_0.3.2_x64-setup.exe\" -ArgumentList '/S','/D=$dir' -Wait"
+            "Start-Process \"$dir\\ApiArk_0.4.19_x64-setup.exe\" -ArgumentList '/S','/D=$dir' -Wait"
         ]
     },
     "uninstaller": {
@@ -20,12 +20,12 @@
         ]
     },
     "checkver": {
-        "github": "https://github.com/berbicanes/apiark"
+        "github": "https://github.com/LuckyOz/oz-ark"
     },
     "autoupdate": {
         "architecture": {
             "64bit": {
-                "url": "https://github.com/berbicanes/apiark/releases/download/v$version/ApiArk_$version_x64-setup.exe#/dl.7z"
+                "url": "https://github.com/LuckyOz/oz-ark/releases/download/v$version/ApiArk_$version_x64-setup.exe#/dl.7z"
             }
         }
     }

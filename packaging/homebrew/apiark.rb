@@ -1,5 +1,5 @@
 cask "apiark" do
-  version "0.4.16"
+  version "0.4.19"
 
   on_arm do
     url "https://github.com/LuckyOz/oz-ark/releases/download/v#{version}/ApiArk_#{version}_aarch64.dmg",
