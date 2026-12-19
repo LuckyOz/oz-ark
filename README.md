@@ -11,31 +11,13 @@ Local-first desktop API client with plain YAML collections and multi-protocol su
 [![Storage](https://img.shields.io/badge/storage-100%25%20Local%20YAML-22c55e?style=flat-square)](#collections-environments--git-workflow)
 [![License](https://img.shields.io/badge/license-MIT-3b82f6?style=flat-square)](LICENSE)
 
-[Screenshots](#screenshots) · [Protocols](#multi-protocol-support) · [Collections & Environments](#collections-environments--git-workflow) · [Scripting & Runner](#scripting-assertions--collection-runner) · [Workspace](#workspace--productivity) · [Import & Export](#import--export) · [Companion Tools](#companion-tools) · [Shortcuts](#keyboard-shortcuts) · [Downloads](#downloads--license)
+[Protocols](#multi-protocol-support) · [Collections & Environments](#collections-environments--git-workflow) · [Scripting & Runner](#scripting-assertions--collection-runner) · [Workspace](#workspace--productivity) · [Import & Export](#import--export) · [Companion Tools](#companion-tools) · [Shortcuts](#keyboard-shortcuts) · [Downloads](#downloads--license)
 
 </div>
 
 ---
 
 OZ-Ark (ApiArk) lets you build, send, and test requests across HTTP/REST, GraphQL, WebSocket, SSE, gRPC, MQTT, and Socket.IO from one desktop app. Collections, environments, and test scripts are stored locally as plain YAML files with no mandatory cloud sign-in and no telemetry.
-
-## Screenshots
-
-![HTTP Request and Response Workbench](docs/screenshots/rest-get.png)
-
-<details>
-<summary>More protocol previews (GraphQL, WebSocket, SSE)</summary>
-
-#### GraphQL Workbench
-![GraphQL Workbench](docs/screenshots/graphql.png)
-
-#### WebSocket Stream
-![WebSocket Stream](docs/screenshots/websocket.png)
-
-#### Server-Sent Events (SSE)
-![SSE Stream](docs/screenshots/sse.png)
-
-</details>
 
 ## Multi-Protocol Support
 
