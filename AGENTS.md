@@ -57,3 +57,4 @@ Jalankan pengecekan yang relevan dengan bagian yang diubah (sesuai [.github/work
 ## 7. Konvensi Commit & Perubahan
 - Gunakan format Conventional Commits mengikuti riwayat git (misalnya `feat(desktop): ...`, `fix(macos): ...`, `docs(readme): ...`, `ci(release): ...`, `chore(desktop): ...`).
 - Jaga perubahan tetap fokus pada scope tugas; jangan mengubah file yang tidak terkait atau menghapus perilaku existing tanpa alasan jelas.
+- **Pembersihan lokal pasca commit & push:** Setelah semua perubahan selesai di-commit dan di-push ke remote, bersihkan artefak build dan cache lokal (`apps/desktop/src-tauri/target`, `apps/cli/target`, `apps/mcp-server/target`, `apps/desktop/dist`, `node_modules`, `apps/*/node_modules`, `packages/*/node_modules`) agar ukuran direktori lokal tetap ramping (pertahankan `.git` dan `graphify-out/`).
