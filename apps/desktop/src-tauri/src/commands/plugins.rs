@@ -1,5 +1,7 @@
+#[cfg(feature = "desktop")]
 use crate::plugins::manager::{PluginInfo, PluginManager};
 
+#[cfg(feature = "desktop")]
 #[tauri::command]
 pub async fn list_plugins(
     state: tauri::State<'_, PluginManager>,
@@ -7,6 +9,7 @@ pub async fn list_plugins(
     Ok(state.list())
 }
 
+#[cfg(feature = "desktop")]
 #[tauri::command]
 pub async fn toggle_plugin(
     name: String,
@@ -15,6 +18,7 @@ pub async fn toggle_plugin(
     state.toggle(&name)
 }
 
+#[cfg(feature = "desktop")]
 #[tauri::command]
 pub async fn uninstall_plugin(
     name: String,
@@ -23,6 +27,7 @@ pub async fn uninstall_plugin(
     state.uninstall(&name)
 }
 
+#[cfg(feature = "desktop")]
 #[tauri::command]
 pub async fn install_plugin(
     path: String,

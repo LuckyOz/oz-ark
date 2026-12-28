@@ -42,7 +42,12 @@ import {
   Terminal,
   GripVertical,
 } from "lucide-react";
-import { open } from "@tauri-apps/plugin-dialog";
+import {
+  getDefaultCollectionsDir,
+  isWeb,
+  pickDirectory,
+  pickFilesForBackend,
+} from "@/lib/platform";
 import { createCollection, saveEnvironment } from "@/lib/tauri-api";
 import {
   DndContext,
@@ -398,9 +403,9 @@ function CollectionsPanel({ onOpenImport }: { onOpenImport?: () => void }) {
 
   const handleOpenFolder = async () => {
     try {
-      const selected = await open({ directory: true, multiple: false });
+      const selected = await pickDirectory({ title: "Open Collection Folder" });
       if (selected) {
-        await openCollection(selected as string);
+        await openCollection(selected);
       }
     } catch (err) {
       import("@/stores/toast-store").then(({ useToastStore }) =>
@@ -1164,6 +1169,12 @@ function NewCollectionDialog({
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
 
+  useEffect(() => {
+    if (isOpen && isWeb() && !parentDir) {
+      void getDefaultCollectionsDir().then(setParentDir).catch(() => {});
+    }
+  }, [isOpen, parentDir]);
+
   const handleOpenChange = (v: boolean) => {
     if (v) {
       setName("");
@@ -1175,8 +1186,8 @@ function NewCollectionDialog({
 
   const handlePickFolder = async () => {
     try {
-      const selected = await open({ directory: true, multiple: false });
-      if (selected) setParentDir(selected as string);
+      const selected = await pickDirectory({ title: "Select Parent Folder" });
+      if (selected) setParentDir(selected);
     } catch { /* cancelled */ }
   };
 
@@ -1371,9 +1382,9 @@ function EnvironmentsPanel({
   const handleImportEnv = async () => {
     if (!collectionPath) return;
     try {
-      const { open: openDialog } = await import("@tauri-apps/plugin-dialog");
-      const selected = await openDialog({
+      const selected = await pickFilesForBackend({
         filters: [{ name: "Postman Environment", extensions: ["json"] }],
+        accept: ".json",
         multiple: true,
       });
       if (!selected) return;
@@ -1423,10 +1434,9 @@ function EnvironmentsPanel({
   if (!collectionPath) {
     const handleOpenFolder = async () => {
       try {
-        const { open: openDialog } = await import("@tauri-apps/plugin-dialog");
-        const selected = await openDialog({ directory: true, multiple: false });
+        const selected = await pickDirectory({ title: "Open Collection Folder" });
         if (selected) {
-          await useCollectionStore.getState().openCollection(selected as string);
+          await useCollectionStore.getState().openCollection(selected);
         }
       } catch (err) {
         import("@/stores/toast-store").then(({ useToastStore }) =>

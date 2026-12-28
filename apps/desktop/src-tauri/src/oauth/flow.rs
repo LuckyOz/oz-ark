@@ -1,14 +1,34 @@
 use crate::models::auth::{AuthConfig, OAuth2GrantType};
-use crate::oauth::callback::start_callback_server;
+use crate::oauth::callback::{start_callback_server, PendingOAuthCallbacks};
 use crate::oauth::{OAuthToken, OAuthTokenStore};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 
-/// Execute an OAuth 2.0 flow and return the access token.
+/// Selects whether interactive OAuth callbacks bind a temporary localhost port
+/// (desktop mode) or route through the shared Axum server router (web mode).
+pub enum CallbackMode<'a> {
+    #[allow(dead_code)]
+    LocalServer,
+    #[allow(dead_code)]
+    SharedRouter(&'a PendingOAuthCallbacks),
+}
+
+/// Execute an OAuth 2.0 flow and return the access token (desktop localhost callback mode).
+#[allow(dead_code)]
 pub async fn execute_oauth_flow(
     auth: &AuthConfig,
     store: &OAuthTokenStore,
+    open_browser: impl Fn(&str) -> Result<(), String>,
+) -> Result<String, String> {
+    execute_oauth_flow_with_mode(auth, store, CallbackMode::LocalServer, open_browser).await
+}
+
+/// Execute an OAuth 2.0 flow using the specified callback delivery mode.
+pub async fn execute_oauth_flow_with_mode(
+    auth: &AuthConfig,
+    store: &OAuthTokenStore,
+    callback_mode: CallbackMode<'_>,
     open_browser: impl Fn(&str) -> Result<(), String>,
 ) -> Result<String, String> {
     let (
@@ -96,12 +116,21 @@ pub async fn execute_oauth_flow(
                 scope,
                 callback_url,
                 *use_pkce,
+                callback_mode,
                 &open_browser,
             )
             .await?
         }
         OAuth2GrantType::Implicit => {
-            implicit_flow(auth_url, client_id, scope, callback_url, &open_browser).await?
+            implicit_flow(
+                auth_url,
+                client_id,
+                scope,
+                callback_url,
+                callback_mode,
+                &open_browser,
+            )
+            .await?
         }
     };
 
@@ -249,9 +278,9 @@ async fn auth_code_flow(
     scope: &str,
     callback_url: &str,
     use_pkce: bool,
+    callback_mode: CallbackMode<'_>,
     open_browser: &impl Fn(&str) -> Result<(), String>,
 ) -> Result<OAuthToken, String> {
-    let port = extract_port(callback_url)?;
     let state = uuid::Uuid::new_v4().to_string();
 
     // PKCE challenge
@@ -263,8 +292,15 @@ async fn auth_code_flow(
         (None, None)
     };
 
-    // Start callback server
-    let (shutdown_tx, result_rx) = start_callback_server(port).await?;
+    // Start callback server (desktop) or register state on shared router (web)
+    let (shutdown_tx, result_rx) = match callback_mode {
+        CallbackMode::LocalServer => {
+            let port = extract_port(callback_url)?;
+            let (tx, rx) = start_callback_server(port).await?;
+            (Some(tx), rx)
+        }
+        CallbackMode::SharedRouter(pending) => (None, pending.register(state.clone())),
+    };
 
     // Build authorization URL
     let mut auth_params = vec![
@@ -292,15 +328,35 @@ async fn auth_code_flow(
     );
 
     // Open browser
-    open_browser(&auth_url_full)?;
+    if let Err(e) = open_browser(&auth_url_full) {
+        if let CallbackMode::SharedRouter(pending) = callback_mode {
+            pending.remove(&state);
+        }
+        if let Some(tx) = shutdown_tx {
+            let _ = tx.send(());
+        }
+        return Err(e);
+    }
 
-    // Wait for callback
-    let callback_result = result_rx
-        .await
-        .map_err(|_| "Authorization timed out or was cancelled".to_string())?;
+    // Wait for callback (with 120s timeout)
+    let callback_result =
+        match tokio::time::timeout(std::time::Duration::from_secs(120), result_rx).await {
+            Ok(Ok(res)) => res,
+            Ok(Err(_)) | Err(_) => {
+                if let CallbackMode::SharedRouter(pending) = callback_mode {
+                    pending.remove(&state);
+                }
+                if let Some(tx) = shutdown_tx {
+                    let _ = tx.send(());
+                }
+                return Err("Authorization timed out or was cancelled".to_string());
+            }
+        };
 
-    // Shut down the callback server
-    let _ = shutdown_tx.send(());
+    // Shut down the local callback server if used
+    if let Some(tx) = shutdown_tx {
+        let _ = tx.send(());
+    }
 
     // Verify state
     if callback_result.state.as_deref() != Some(&state) {
@@ -356,12 +412,19 @@ async fn implicit_flow(
     client_id: &str,
     scope: &str,
     callback_url: &str,
+    callback_mode: CallbackMode<'_>,
     open_browser: &impl Fn(&str) -> Result<(), String>,
 ) -> Result<OAuthToken, String> {
-    let port = extract_port(callback_url)?;
     let state = uuid::Uuid::new_v4().to_string();
 
-    let (shutdown_tx, result_rx) = start_callback_server(port).await?;
+    let (shutdown_tx, result_rx) = match callback_mode {
+        CallbackMode::LocalServer => {
+            let port = extract_port(callback_url)?;
+            let (tx, rx) = start_callback_server(port).await?;
+            (Some(tx), rx)
+        }
+        CallbackMode::SharedRouter(pending) => (None, pending.register(state.clone())),
+    };
 
     let mut auth_params = vec![
         ("response_type", "token".to_string()),
@@ -383,13 +446,33 @@ async fn implicit_flow(
             .join("&")
     );
 
-    open_browser(&auth_url_full)?;
+    if let Err(e) = open_browser(&auth_url_full) {
+        if let CallbackMode::SharedRouter(pending) = callback_mode {
+            pending.remove(&state);
+        }
+        if let Some(tx) = shutdown_tx {
+            let _ = tx.send(());
+        }
+        return Err(e);
+    }
 
-    let callback_result = result_rx
-        .await
-        .map_err(|_| "Authorization timed out or was cancelled".to_string())?;
+    let callback_result =
+        match tokio::time::timeout(std::time::Duration::from_secs(120), result_rx).await {
+            Ok(Ok(res)) => res,
+            Ok(Err(_)) | Err(_) => {
+                if let CallbackMode::SharedRouter(pending) = callback_mode {
+                    pending.remove(&state);
+                }
+                if let Some(tx) = shutdown_tx {
+                    let _ = tx.send(());
+                }
+                return Err("Authorization timed out or was cancelled".to_string());
+            }
+        };
 
-    let _ = shutdown_tx.send(());
+    if let Some(tx) = shutdown_tx {
+        let _ = tx.send(());
+    }
 
     let access_token = callback_result
         .access_token

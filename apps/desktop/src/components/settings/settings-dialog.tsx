@@ -4,8 +4,8 @@ import { X, Download, Upload } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useSettingsStore } from "@/stores/settings-store";
 import type { AppSettings } from "@apiark/types";
-import { open as openFileDialog, save as saveFileDialog } from "@tauri-apps/plugin-dialog";
 import { exportAppState, importAppState } from "@/lib/tauri-api";
+import { downloadFromEndpoint, isWeb, pickFilesForBackend } from "@/lib/platform";
 import { LAYOUT_MODES } from "@/components/layout/layout-toggle";
 
 interface SettingsDialogProps {
@@ -188,8 +188,29 @@ function BackupSection() {
   const [importConfirm, setImportConfirm] = useState<string | null>(null);
 
   const handleExport = async () => {
+    const defaultName = `apiark-backup-${new Date().toISOString().slice(0, 10)}.zip`;
+    if (isWeb()) {
+      try {
+        setStatus(t("settings.exporting"));
+        const filename = await downloadFromEndpoint(
+          "/api/export/app-state",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ includeHistory }),
+          },
+          defaultName,
+        );
+        setStatus(`Exported ${filename}`);
+      } catch (e) {
+        setStatus(`Export failed: ${e}`);
+      }
+      return;
+    }
+
+    const { save: saveFileDialog } = await import("@tauri-apps/plugin-dialog");
     const path = await saveFileDialog({
-      defaultPath: `apiark-backup-${new Date().toISOString().slice(0, 10)}.zip`,
+      defaultPath: defaultName,
       filters: [{ name: "ZIP Archive", extensions: ["zip"] }],
     });
     if (!path) return;
@@ -204,11 +225,12 @@ function BackupSection() {
   };
 
   const handleImport = async () => {
-    const path = await openFileDialog({
+    const path = await pickFilesForBackend({
       multiple: false,
+      accept: ".zip",
       filters: [{ name: "ZIP Archive", extensions: ["zip"] }],
     });
-    if (!path) return;
+    if (!path || typeof path !== "string") return;
     setImportConfirm(path);
   };
 

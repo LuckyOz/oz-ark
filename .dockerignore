@@ -1,0 +1,11 @@
+.git
+.github
+**/node_modules
+**/target
+apps/desktop/dist
+graphify-out
+.release
+docs/screenshots
+*.bak
+.env
+.env.*

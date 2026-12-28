@@ -20,7 +20,7 @@ pub struct SocketIoConnectParams {
 
 /// Build the Socket.IO handshake URL from the base URL.
 /// Appends EIO version and transport parameters.
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn socketio_build_url(url: String, namespace: String) -> Result<String, String> {
     let mut parsed = url::Url::parse(&url).map_err(|e| format!("Invalid URL: {e}"))?;
 

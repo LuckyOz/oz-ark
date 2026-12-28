@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import type { RunConfig, RunProgress, RunSummary } from "@apiark/types";
 import { runCollection } from "@/lib/tauri-api";
+import { listenEvent } from "@/lib/platform";
 
 interface RunnerState {
   isRunning: boolean;
@@ -24,8 +25,7 @@ export const useRunnerStore = create<RunnerState>((set) => ({
     // Listen for progress events
     let unlisten: (() => void) | null = null;
     try {
-      const { listen } = await import("@tauri-apps/api/event");
-      unlisten = await listen<RunProgress>("runner:progress", (event) => {
+      unlisten = await listenEvent<RunProgress>("runner:progress", (event) => {
         set((state) => ({
           progress: [...state.progress, event.payload],
         }));

@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import type { SseEvent, SseStatus, KeyValuePair } from "@apiark/types";
 import { sseConnect, sseDisconnect } from "@/lib/tauri-api";
+import { listenEvent } from "@/lib/platform";
 
 interface UseSSEReturn {
   status: "disconnected" | "connecting" | "connected";
@@ -22,15 +23,13 @@ export function useSSE(connectionId: string): UseSSEReturn {
 
     const setup = async () => {
       try {
-        const { listen } = await import("@tauri-apps/api/event");
-
-        const unlistenStatus = await listen<SseStatus>("sse:status", (event) => {
+        const unlistenStatus = await listenEvent<SseStatus>("sse:status", (event) => {
           if (cancelled || event.payload.connectionId !== connectionId) return;
           setStatus(event.payload.state as "disconnected" | "connecting" | "connected");
           setError(event.payload.error ?? null);
         });
 
-        const unlistenEvent = await listen<SseEvent>("sse:event", (event) => {
+        const unlistenEvent = await listenEvent<SseEvent>("sse:event", (event) => {
           if (cancelled || event.payload.connectionId !== connectionId) return;
           setEvents((prev) => [...prev, event.payload]);
         });

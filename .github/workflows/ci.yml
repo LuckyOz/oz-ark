@@ -49,3 +49,33 @@ jobs:
           cargo fmt -- --check
           cargo clippy -- -W warnings
           cargo test
+
+  rust-web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            apps/desktop/src-tauri -> target
+          key: web
+      - name: Check web server (no WebKitGTK)
+        working-directory: apps/desktop/src-tauri
+        run: |
+          cargo fmt -- --check
+          cargo clippy --no-default-features --features web -- -W warnings
+          cargo test --no-default-features --features web
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          tags: apiark-web:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

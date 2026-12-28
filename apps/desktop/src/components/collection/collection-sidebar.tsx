@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useCollectionStore } from "@/stores/collection-store";
 import { CollectionTree } from "./collection-tree";
@@ -6,7 +6,7 @@ import { EnvironmentSelector } from "@/components/environment/environment-select
 import { HistoryPanel } from "@/components/history/history-panel";
 import { FolderOpen, FolderPlus, ChevronDown, ChevronRight, Settings, Search, X, Upload } from "lucide-react";
 import { EmptyState, FolderPlusIcon } from "@/components/ui/empty-state";
-import { open } from "@tauri-apps/plugin-dialog";
+import { getDefaultCollectionsDir, isWeb, pickDirectory } from "@/lib/platform";
 import { createCollection } from "@/lib/tauri-api";
 import { useSettingsStore } from "@/stores/settings-store";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -46,9 +46,9 @@ export function CollectionSidebar({ onOpenSettings, collapsed, envSelectorRef, o
 
   const handleOpenFolder = async () => {
     try {
-      const selected = await open({ directory: true, multiple: false });
+      const selected = await pickDirectory({ title: "Open Collection Folder" });
       if (selected) {
-        await openCollection(selected as string);
+        await openCollection(selected);
       }
     } catch (err) {
       import("@/stores/toast-store").then(({ useToastStore }) =>
@@ -261,6 +261,12 @@ function NewCollectionDialog({
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
 
+  useEffect(() => {
+    if (isOpen && isWeb() && !parentDir) {
+      void getDefaultCollectionsDir().then(setParentDir).catch(() => {});
+    }
+  }, [isOpen, parentDir]);
+
   const handleOpenChange = (open: boolean) => {
     if (open) {
       setName("");
@@ -272,8 +278,8 @@ function NewCollectionDialog({
 
   const handlePickFolder = async () => {
     try {
-      const selected = await open({ directory: true, multiple: false });
-      if (selected) setParentDir(selected as string);
+      const selected = await pickDirectory({ title: "Select Parent Folder" });
+      if (selected) setParentDir(selected);
     } catch { /* cancelled */ }
   };
 

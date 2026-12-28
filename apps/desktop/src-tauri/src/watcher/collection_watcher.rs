@@ -2,8 +2,8 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
+use crate::events::EventSink;
 use notify::{Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
-use tauri::{AppHandle, Emitter};
 
 use super::{FileChangeEvent, FileChangeType};
 
@@ -18,7 +18,7 @@ impl CollectionWatcher {
         }
     }
 
-    pub fn watch(&self, collection_path: &str, app: AppHandle) -> Result<(), String> {
+    pub fn watch(&self, collection_path: &str, emitter: EventSink) -> Result<(), String> {
         let mut watchers = self
             .watchers
             .lock()
@@ -71,7 +71,7 @@ impl CollectionWatcher {
                             collection_path: col_path.clone(),
                         };
 
-                        if let Err(e) = app.emit("watcher:file-changed", &event) {
+                        if let Err(e) = emitter.emit("watcher:file-changed", &event) {
                             tracing::warn!("Failed to emit file change event: {e}");
                         }
                     }

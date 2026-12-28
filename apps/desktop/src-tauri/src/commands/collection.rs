@@ -6,7 +6,7 @@ use crate::models::collection::{
 use crate::models::request::HttpMethod;
 use crate::storage::collection;
 
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub async fn get_collection_defaults(
     collection_path: String,
 ) -> Result<CollectionDefaults, String> {
@@ -19,7 +19,7 @@ pub async fn get_collection_defaults(
     .map_err(|e| format!("Task join error: {e}"))?
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub async fn update_collection_defaults(
     collection_path: String,
     defaults: CollectionDefaults,
@@ -34,7 +34,7 @@ pub async fn update_collection_defaults(
     .map_err(|e| format!("Task join error: {e}"))?
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub async fn open_collection(path: String) -> Result<CollectionNode, String> {
     tracing::info!(path = %path, "Opening collection");
     tokio::task::spawn_blocking(move || {
@@ -45,7 +45,7 @@ pub async fn open_collection(path: String) -> Result<CollectionNode, String> {
     .map_err(|e| format!("Task join error: {e}"))?
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub async fn read_request_file(path: String) -> Result<RequestFile, String> {
     tracing::debug!(path = %path, "Reading request file");
     tokio::task::spawn_blocking(move || {
@@ -56,7 +56,7 @@ pub async fn read_request_file(path: String) -> Result<RequestFile, String> {
     .map_err(|e| format!("Task join error: {e}"))?
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub async fn save_request_file(path: String, request: RequestFile) -> Result<(), String> {
     tracing::debug!(path = %path, "Saving request file");
     tokio::task::spawn_blocking(move || {
@@ -67,7 +67,7 @@ pub async fn save_request_file(path: String, request: RequestFile) -> Result<(),
     .map_err(|e| format!("Task join error: {e}"))?
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub async fn create_request(
     dir: String,
     filename: String,
@@ -98,28 +98,28 @@ pub async fn create_request(
     Ok(path.to_string_lossy().to_string())
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub async fn create_folder(parent: String, name: String) -> Result<String, String> {
     let parent_path = Path::new(&parent);
     let path = collection::create_folder(parent_path, &name)?;
     Ok(path.to_string_lossy().to_string())
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub async fn delete_item(path: String, collection_name: String) -> Result<String, String> {
     let item_path = Path::new(&path);
     tracing::info!(path = %path, "Deleting item (moving to trash)");
     collection::delete_item(item_path, &collection_name)
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub async fn save_folder_order(dir: String, order: Vec<String>) -> Result<(), String> {
     let dir_path = Path::new(&dir);
     tracing::debug!(dir = %dir, "Saving folder order");
     collection::save_folder_order(dir_path, &order)
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub async fn rename_item(path: String, new_name: String) -> Result<String, String> {
     let item_path = Path::new(&path);
     tracing::info!(path = %path, new_name = %new_name, "Renaming item");
@@ -127,7 +127,7 @@ pub async fn rename_item(path: String, new_name: String) -> Result<String, Strin
     Ok(new_path.to_string_lossy().to_string())
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub async fn move_item(source_path: String, target_dir: String) -> Result<String, String> {
     tracing::info!(source = %source_path, target_dir = %target_dir, "Moving item");
     tokio::task::spawn_blocking(move || {
@@ -138,7 +138,7 @@ pub async fn move_item(source_path: String, target_dir: String) -> Result<String
     .map_err(|e| format!("Task join error: {e}"))?
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub async fn duplicate_request(path: String) -> Result<String, String> {
     tracing::info!(path = %path, "Duplicating request");
     tokio::task::spawn_blocking(move || {
@@ -149,7 +149,7 @@ pub async fn duplicate_request(path: String) -> Result<String, String> {
     .map_err(|e| format!("Task join error: {e}"))?
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub async fn copy_item(source_path: String, target_dir: String) -> Result<String, String> {
     tracing::info!(source = %source_path, target_dir = %target_dir, "Copying item");
     tokio::task::spawn_blocking(move || {
@@ -160,10 +160,9 @@ pub async fn copy_item(source_path: String, target_dir: String) -> Result<String
     .map_err(|e| format!("Task join error: {e}"))?
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub async fn create_sample_collection() -> Result<String, String> {
-    let home = dirs::home_dir().ok_or("Could not determine home directory")?;
-    let base = home.join("ApiArk").join("getting-started");
+    let base = crate::storage::paths::default_collections_dir()?.join("getting-started");
 
     if base.join(".apiark").join("apiark.yaml").exists() {
         return Ok(base.to_string_lossy().to_string());
@@ -231,7 +230,7 @@ fn write_sample(path: &PathBuf, content: &str) -> Result<(), String> {
     std::fs::write(path, content).map_err(|e| format!("Failed to write {}: {e}", path.display()))
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub async fn create_collection(parent_dir: String, name: String) -> Result<String, String> {
     let folder_name = name
         .trim()

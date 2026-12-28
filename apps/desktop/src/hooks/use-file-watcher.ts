@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { useTabStore, wasRecentlySaved } from "@/stores/tab-store";
 import { useCollectionStore } from "@/stores/collection-store";
 import type { FileChangeEvent } from "@apiark/types";
+import { listenEvent } from "@/lib/platform";
 
 /**
  * Listens for `watcher:file-changed` Tauri events and:
@@ -18,8 +19,7 @@ export function useFileWatcher() {
 
     async function setup() {
       try {
-        const { listen } = await import("@tauri-apps/api/event");
-        const unlisten = await listen<FileChangeEvent>(
+        const unlisten = await listenEvent<FileChangeEvent>(
           "watcher:file-changed",
           async (event) => {
             if (cancelled) return;

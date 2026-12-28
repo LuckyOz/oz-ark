@@ -5,14 +5,12 @@ use serde::{Deserialize, Serialize};
 
 /// Export app state as a .zip file to the given path.
 /// Includes: settings.json, state.json, optionally data.db (history).
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub async fn export_app_state(
     output_path: String,
     include_history: bool,
 ) -> Result<ExportSummary, String> {
-    let apiark_dir = dirs::home_dir()
-        .ok_or("Could not determine home directory")?
-        .join(".apiark");
+    let apiark_dir = crate::storage::paths::apiark_data_dir()?;
 
     let file =
         fs::File::create(&output_path).map_err(|e| format!("Failed to create export file: {e}"))?;
@@ -71,11 +69,9 @@ pub async fn export_app_state(
 
 /// Import app state from a .zip file.
 /// Merges settings (new values override old), replaces history if present.
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub async fn import_app_state(zip_path: String) -> Result<ImportSummary, String> {
-    let apiark_dir = dirs::home_dir()
-        .ok_or("Could not determine home directory")?
-        .join(".apiark");
+    let apiark_dir = crate::storage::paths::apiark_data_dir()?;
 
     let _ = fs::create_dir_all(&apiark_dir);
 

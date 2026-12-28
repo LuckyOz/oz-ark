@@ -1,7 +1,45 @@
 use axum::{extract::Query, response::Html, routing::get, Router};
 use serde::Deserialize;
+use std::collections::HashMap;
 use std::net::SocketAddr;
+use std::sync::Mutex;
 use tokio::sync::oneshot;
+
+/// Tracks in-flight OAuth 2.0 callbacks routed through the shared Axum web server.
+pub struct PendingOAuthCallbacks {
+    pending: Mutex<HashMap<String, oneshot::Sender<CallbackResult>>>,
+}
+
+impl Default for PendingOAuthCallbacks {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl PendingOAuthCallbacks {
+    pub fn new() -> Self {
+        Self {
+            pending: Mutex::new(HashMap::new()),
+        }
+    }
+
+    pub fn register(&self, state: String) -> oneshot::Receiver<CallbackResult> {
+        let (tx, rx) = oneshot::channel();
+        self.pending.lock().unwrap().insert(state, tx);
+        rx
+    }
+
+    pub fn remove(&self, state: &str) {
+        self.pending.lock().unwrap().remove(state);
+    }
+
+    pub fn complete(&self, state: &str, result: CallbackResult) -> bool {
+        if let Some(tx) = self.pending.lock().unwrap().remove(state) {
+            return tx.send(result).is_ok();
+        }
+        false
+    }
+}
 
 /// Result extracted from the OAuth callback.
 #[derive(Debug, Clone)]
@@ -103,7 +141,7 @@ pub async fn start_callback_server(
     Ok((shutdown_tx, result_rx))
 }
 
-const SUCCESS_HTML: &str = r#"<!DOCTYPE html>
+pub(crate) const SUCCESS_HTML: &str = r#"<!DOCTYPE html>
 <html><head><title>ApiArk - Authorization Complete</title>
 <style>
 body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -117,6 +155,24 @@ p { color: #a1a1aa; }
 <h1>Authorization Complete</h1>
 <p>You can close this window and return to ApiArk.</p>
 </div></body></html>"#;
+
+pub(crate) fn implicit_fragment_html(token_post_path: &str) -> String {
+    format!(
+        r#"<!DOCTYPE html>
+<html><head><title>ApiArk - Processing...</title>
+<script>
+const hash = window.location.hash.substring(1);
+const params = new URLSearchParams(hash);
+const tokenParams = new URLSearchParams();
+for (const [key, value] of params) {{ tokenParams.append(key, value); }}
+fetch('{token_post_path}?' + tokenParams.toString(), {{ method: 'POST' }})
+  .then(() => {{ document.body.innerHTML = '<div style="text-align:center;padding:2rem;font-family:sans-serif;color:#e4e4e7;background:#0a0a0b;min-height:100vh;display:flex;align-items:center;justify-content:center"><div><h1 style="color:#22c55e">Authorization Complete</h1><p style="color:#a1a1aa">You can close this window and return to ApiArk.</p></div></div>'; }});
+</script></head>
+<body style="background:#0a0a0b;color:#e4e4e7;font-family:sans-serif;text-align:center;padding:2rem">
+<p>Processing authorization...</p>
+</body></html>"#
+    )
+}
 
 const IMPLICIT_FRAGMENT_HTML: &str = r#"<!DOCTYPE html>
 <html><head><title>ApiArk - Processing...</title>

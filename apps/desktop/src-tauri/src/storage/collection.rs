@@ -191,9 +191,7 @@ pub fn create_folder(parent: &Path, name: &str) -> Result<PathBuf, String> {
 /// Delete an item (file or folder) by moving it to trash.
 /// Moves an item to trash. Returns the trash directory path for undo support.
 pub fn delete_item(path: &Path, collection_name: &str) -> Result<String, String> {
-    let trash_base = dirs::home_dir()
-        .ok_or("Could not determine home directory")?
-        .join(".apiark")
+    let trash_base = crate::storage::paths::apiark_data_dir()?
         .join("trash")
         .join(collection_name);
 

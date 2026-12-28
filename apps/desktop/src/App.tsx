@@ -31,6 +31,9 @@ import { useTranslation } from "react-i18next";
 import { Breadcrumb } from "@/components/layout/breadcrumb";
 import { StatusBar } from "@/components/layout/status-bar";
 import { PanelDivider, SidebarDivider } from "@/components/ui/panel-divider";
+import { FolderPickerDialog } from "@/components/web/folder-picker-dialog";
+import { WebAuthGate } from "@/components/web/web-auth-gate";
+import { getAuthStatus, getServerInfo, isWeb, listenEvent } from "@/lib/platform";
 
 // Lazy-load dialogs — only downloaded when first opened
 const SettingsDialog = lazy(() => import("@/components/settings/settings-dialog").then(m => ({ default: m.SettingsDialog })));
@@ -68,6 +71,8 @@ function App() {
     requestId: number;
   } | null>(null);
   const [zenMode, setZenMode] = useState(false);
+  const [webAuthReady, setWebAuthReady] = useState(() => !isWeb());
+  const [webNeedsLogin, setWebNeedsLogin] = useState(false);
   const urlBarRef = useRef<HTMLInputElement>(null);
   const envSelectorRef = useRef<HTMLSelectElement>(null);
   const sidePanelRef = useRef<HTMLDivElement>(null);
@@ -82,13 +87,83 @@ function App() {
     initWindowStateTracker();
   }, []);
 
-  // Load settings and restore tabs on mount
+  // Check single-password auth gate in web mode (and react to 401 responses)
   useEffect(() => {
-    loadSettings();
-    restoreTabs();
+    if (!isWeb()) return;
 
-    // Window restore is handled in Rust (lib.rs setup hook)
-  }, [loadSettings, restoreTabs]);
+    const handleAuthRequired = () => {
+      setWebNeedsLogin(true);
+      setWebAuthReady(false);
+    };
+    window.addEventListener("apiark:auth-required", handleAuthRequired);
+
+    void getAuthStatus()
+      .then((status) => {
+        if (status.authRequired && !status.authenticated) {
+          setWebNeedsLogin(true);
+          setWebAuthReady(false);
+        } else {
+          setWebNeedsLogin(false);
+          setWebAuthReady(true);
+        }
+      })
+      .catch(() => {
+        setWebNeedsLogin(false);
+        setWebAuthReady(true);
+      });
+
+    return () => window.removeEventListener("apiark:auth-required", handleAuthRequired);
+  }, []);
+
+  // Load settings, restore tabs, and auto-open mounted collections in web mode
+  useEffect(() => {
+    if (!webAuthReady) return;
+    let cancelled = false;
+
+    const init = async () => {
+      await Promise.all([loadSettings(), restoreTabs()]);
+      if (!isWeb() || cancelled) return;
+
+      if (useCollectionStore.getState().collections.length === 0) {
+        try {
+          const info = await getServerInfo();
+          if (cancelled || info.detectedCollections.length === 0) return;
+          for (const col of info.detectedCollections) {
+            await useCollectionStore.getState().openCollection(col.path);
+          }
+          if (!useSettingsStore.getState().settings.onboardingComplete) {
+            await updateSettings({ onboardingComplete: true });
+          }
+        } catch {
+          // Non-fatal: user can open or create a collection manually
+        }
+      }
+    };
+
+    void init();
+    return () => {
+      cancelled = true;
+    };
+  }, [webAuthReady, loadSettings, restoreTabs, updateSettings]);
+
+  // Open OAuth authorization popup in web mode when backend emits oauth:open-url
+  useEffect(() => {
+    if (!isWeb() || !webAuthReady) return;
+    let cancelled = false;
+    let unlisten: (() => void) | null = null;
+
+    void listenEvent<{ url: string }>("oauth:open-url", (event) => {
+      if (cancelled || !event.payload?.url) return;
+      window.open(event.payload.url, "apiark-oauth", "width=600,height=720");
+    }).then((fn) => {
+      unlisten = fn;
+    });
+
+    return () => {
+      cancelled = true;
+      unlisten?.();
+    };
+  }, [webAuthReady]);
 
   // Show welcome screen on first run
   useEffect(() => {
@@ -264,18 +339,40 @@ function App() {
     }
   }, [activeTab?.loading, activeTab?.response, activeTab?.error]);
 
-  if (showWelcome) {
+  if (isWeb() && webNeedsLogin) {
     return (
-      <WelcomeScreen
-        onComplete={(startTour?: boolean) => {
-          setShowWelcome(false);
-          if (startTour) setShowTour(true);
-        }}
-        onOpenImport={() => {
-          setShowWelcome(false);
-          setImportOpen(true);
+      <WebAuthGate
+        onAuthenticated={() => {
+          setWebNeedsLogin(false);
+          setWebAuthReady(true);
         }}
       />
+    );
+  }
+
+  if (isWeb() && !webAuthReady) {
+    return (
+      <main className="flex h-screen items-center justify-center bg-[var(--color-bg)] text-sm text-[var(--color-text-secondary)]">
+        Checking workspace access...
+      </main>
+    );
+  }
+
+  if (showWelcome) {
+    return (
+      <>
+        <WelcomeScreen
+          onComplete={(startTour?: boolean) => {
+            setShowWelcome(false);
+            if (startTour) setShowTour(true);
+          }}
+          onOpenImport={() => {
+            setShowWelcome(false);
+            setImportOpen(true);
+          }}
+        />
+        {isWeb() && <FolderPickerDialog />}
+      </>
     );
   }
 
@@ -417,6 +514,7 @@ function App() {
       />
       {showTour && <GuidedTour onComplete={() => setShowTour(false)} />}
       <MigrationDialog />
+      {isWeb() && <FolderPickerDialog />}
       <ToastContainer />
     </div>
   );

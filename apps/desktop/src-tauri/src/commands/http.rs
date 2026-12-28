@@ -2,6 +2,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
+#[cfg(feature = "desktop")]
 use tauri::State;
 
 use crate::commands::history::AppState;
@@ -58,12 +59,12 @@ pub struct ScriptedResponseData {
     pub env_mutations: HashMap<String, Option<String>>,
 }
 
-#[tauri::command]
-pub async fn send_request(
-    state: State<'_, AppState>,
-    oauth_store: State<'_, OAuthTokenStore>,
-    cookie_jar: State<'_, CookieJarManager>,
-    plugin_manager: State<'_, PluginManager>,
+#[allow(clippy::too_many_arguments)]
+pub async fn send_request_core(
+    state: &AppState,
+    oauth_store: &OAuthTokenStore,
+    cookie_jar: &CookieJarManager,
+    plugin_manager: &PluginManager,
     params: SendRequestParams,
     variables: Option<HashMap<String, String>>,
     collection_path: Option<String>,
@@ -71,12 +72,12 @@ pub async fn send_request(
 ) -> Result<ResponseData, String> {
     let vars = variables.unwrap_or_default();
     let mut interpolated = interpolate_params(&params, &vars);
-    resolve_oauth_token(&mut interpolated, &oauth_store)?;
+    resolve_oauth_token(&mut interpolated, oauth_store)?;
 
     // Inject stored cookies from the jar
     let defaults = load_defaults_for_collection(collection_path.as_deref());
     if defaults.send_cookies {
-        inject_jar_cookies(&mut interpolated, &cookie_jar, collection_path.as_deref());
+        inject_jar_cookies(&mut interpolated, cookie_jar, collection_path.as_deref());
     }
 
     // Inherit collection-level auth if request has no auth
@@ -91,7 +92,7 @@ pub async fn send_request(
     // Execute preRequest plugin hooks
     let mut _plugin_console: Vec<ConsoleEntry> = Vec::new();
     run_plugin_hooks(
-        &plugin_manager,
+        plugin_manager,
         PluginHook::PreRequest,
         &mut interpolated,
         None,
@@ -154,7 +155,7 @@ pub async fn send_request(
     if defaults.store_cookies {
         if let Ok(ref response) = result {
             store_response_cookies(
-                &cookie_jar,
+                cookie_jar,
                 collection_path.as_deref(),
                 &response.cookies,
                 defaults.persist_cookies,
@@ -163,7 +164,7 @@ pub async fn send_request(
     }
 
     record_history(
-        &state,
+        state,
         &interpolated,
         &params,
         &result,
@@ -177,13 +178,38 @@ pub async fn send_request(
     })
 }
 
+#[cfg(feature = "desktop")]
 #[allow(clippy::too_many_arguments)]
 #[tauri::command]
-pub async fn send_request_with_scripts(
+pub async fn send_request(
     state: State<'_, AppState>,
     oauth_store: State<'_, OAuthTokenStore>,
     cookie_jar: State<'_, CookieJarManager>,
     plugin_manager: State<'_, PluginManager>,
+    params: SendRequestParams,
+    variables: Option<HashMap<String, String>>,
+    collection_path: Option<String>,
+    request_name: Option<String>,
+) -> Result<ResponseData, String> {
+    send_request_core(
+        &state,
+        &oauth_store,
+        &cookie_jar,
+        &plugin_manager,
+        params,
+        variables,
+        collection_path,
+        request_name,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+pub async fn send_request_with_scripts_core(
+    state: &AppState,
+    oauth_store: &OAuthTokenStore,
+    cookie_jar: &CookieJarManager,
+    plugin_manager: &PluginManager,
     params: SendRequestParams,
     variables: Option<HashMap<String, String>>,
     collection_path: Option<String>,
@@ -195,12 +221,12 @@ pub async fn send_request_with_scripts(
 ) -> Result<ScriptedResponseData, String> {
     let mut vars = variables.unwrap_or_default();
     let mut interpolated = interpolate_params(&params, &vars);
-    resolve_oauth_token(&mut interpolated, &oauth_store)?;
+    resolve_oauth_token(&mut interpolated, oauth_store)?;
 
     // Inject stored cookies from the jar
     let defaults = load_defaults_for_collection(collection_path.as_deref());
     if defaults.send_cookies {
-        inject_jar_cookies(&mut interpolated, &cookie_jar, collection_path.as_deref());
+        inject_jar_cookies(&mut interpolated, cookie_jar, collection_path.as_deref());
     }
 
     // Inherit collection-level auth if request has no auth
@@ -275,7 +301,7 @@ pub async fn send_request_with_scripts(
 
     // 1b. Execute preRequest plugin hooks
     run_plugin_hooks(
-        &plugin_manager,
+        plugin_manager,
         PluginHook::PreRequest,
         &mut interpolated,
         None,
@@ -293,7 +319,7 @@ pub async fn send_request_with_scripts(
     // Store response cookies in the jar
     if defaults.store_cookies {
         store_response_cookies(
-            &cookie_jar,
+            cookie_jar,
             collection_path.as_deref(),
             &response.cookies,
             defaults.persist_cookies,
@@ -302,7 +328,7 @@ pub async fn send_request_with_scripts(
 
     // Record history
     record_history(
-        &state,
+        state,
         &interpolated,
         &params,
         &Ok(response.clone()),
@@ -343,7 +369,7 @@ pub async fn send_request_with_scripts(
 
     // 3b. Execute postResponse plugin hooks
     run_plugin_hooks(
-        &plugin_manager,
+        plugin_manager,
         PluginHook::PostResponse,
         &mut interpolated,
         Some(&response),
@@ -417,17 +443,45 @@ pub async fn send_request_with_scripts(
     })
 }
 
+#[cfg(feature = "desktop")]
+#[allow(clippy::too_many_arguments)]
 #[tauri::command]
-pub async fn read_full_response(path: String) -> Result<String, String> {
-    std::fs::read_to_string(&path).map_err(|e| format!("Failed to read response file: {e}"))
+pub async fn send_request_with_scripts(
+    state: State<'_, AppState>,
+    oauth_store: State<'_, OAuthTokenStore>,
+    cookie_jar: State<'_, CookieJarManager>,
+    plugin_manager: State<'_, PluginManager>,
+    params: SendRequestParams,
+    variables: Option<HashMap<String, String>>,
+    collection_path: Option<String>,
+    request_name: Option<String>,
+    pre_request_script: Option<String>,
+    post_response_script: Option<String>,
+    test_script: Option<String>,
+    assertions_yaml: Option<String>,
+) -> Result<ScriptedResponseData, String> {
+    send_request_with_scripts_core(
+        &state,
+        &oauth_store,
+        &cookie_jar,
+        &plugin_manager,
+        params,
+        variables,
+        collection_path,
+        request_name,
+        pre_request_script,
+        post_response_script,
+        test_script,
+        assertions_yaml,
+    )
+    .await
 }
 
-#[tauri::command]
-pub async fn save_response_file(temp_path: String, dest_path: String) -> Result<u64, String> {
+pub fn validate_temp_response_file(temp_path: &str) -> Result<std::path::PathBuf, String> {
     let temp_dir = std::env::temp_dir()
         .canonicalize()
         .map_err(|e| format!("Failed to resolve temp directory: {e}"))?;
-    let source = std::path::Path::new(&temp_path)
+    let source = std::path::Path::new(temp_path)
         .canonicalize()
         .map_err(|e| format!("Temporary response file not found: {e}"))?;
 
@@ -440,6 +494,18 @@ pub async fn save_response_file(temp_path: String, dest_path: String) -> Result<
         return Err("Invalid temporary response file path".to_string());
     }
 
+    Ok(source)
+}
+
+#[cfg_attr(feature = "desktop", tauri::command)]
+pub async fn read_full_response(path: String) -> Result<String, String> {
+    let source = validate_temp_response_file(&path)?;
+    std::fs::read_to_string(&source).map_err(|e| format!("Failed to read response file: {e}"))
+}
+
+#[cfg_attr(feature = "desktop", tauri::command)]
+pub async fn save_response_file(temp_path: String, dest_path: String) -> Result<u64, String> {
+    let source = validate_temp_response_file(&temp_path)?;
     std::fs::copy(&source, &dest_path).map_err(|e| format!("Failed to save response file: {e}"))
 }
 
@@ -587,7 +653,7 @@ fn apply_all_script_mutations(
 }
 
 fn record_history(
-    state: &State<'_, AppState>,
+    state: &AppState,
     interpolated: &SendRequestParams,
     original_params: &SendRequestParams,
     result: &Result<ResponseData, crate::models::error::HttpEngineError>,
@@ -1020,6 +1086,18 @@ mod tests {
 
         let _ = std::fs::remove_file(src);
         let _ = std::fs::remove_file(dest);
+    }
+
+    #[tokio::test]
+    async fn read_full_response_rejects_non_response_temp_file_path() {
+        let evil =
+            std::env::temp_dir().join(format!("not-apiark-read-{}.txt", uuid::Uuid::new_v4()));
+        std::fs::write(&evil, b"secret").unwrap();
+
+        let result = super::read_full_response(evil.to_string_lossy().to_string()).await;
+        assert!(result.is_err());
+
+        let _ = std::fs::remove_file(evil);
     }
 
     #[tokio::test]

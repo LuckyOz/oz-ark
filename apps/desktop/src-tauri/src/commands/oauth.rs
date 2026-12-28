@@ -1,9 +1,34 @@
+#[cfg(feature = "desktop")]
 use tauri::State;
 
+#[cfg(feature = "desktop")]
 use crate::models::auth::AuthConfig;
+#[cfg(feature = "desktop")]
 use crate::oauth::flow::execute_oauth_flow;
 use crate::oauth::{OAuthTokenStatus, OAuthTokenStore};
 
+pub fn oauth_get_token_status_core(store: &OAuthTokenStore, key: &str) -> OAuthTokenStatus {
+    match store.get(key) {
+        Some(token) => OAuthTokenStatus {
+            has_token: true,
+            is_expired: token.is_expired(),
+            expires_at: token.expires_at,
+            token_type: Some(token.token_type),
+        },
+        None => OAuthTokenStatus {
+            has_token: false,
+            is_expired: false,
+            expires_at: None,
+            token_type: None,
+        },
+    }
+}
+
+pub fn oauth_clear_token_core(store: &OAuthTokenStore, key: &str) {
+    store.remove(key);
+}
+
+#[cfg(feature = "desktop")]
 #[tauri::command]
 pub async fn oauth_start_flow(
     app: tauri::AppHandle,
@@ -29,32 +54,21 @@ pub async fn oauth_start_flow(
     execute_oauth_flow(&auth_config, &store, open_browser).await
 }
 
+#[cfg(feature = "desktop")]
 #[tauri::command]
 pub async fn oauth_get_token_status(
     store: State<'_, OAuthTokenStore>,
     key: String,
 ) -> Result<OAuthTokenStatus, String> {
-    match store.get(&key) {
-        Some(token) => Ok(OAuthTokenStatus {
-            has_token: true,
-            is_expired: token.is_expired(),
-            expires_at: token.expires_at,
-            token_type: Some(token.token_type),
-        }),
-        None => Ok(OAuthTokenStatus {
-            has_token: false,
-            is_expired: false,
-            expires_at: None,
-            token_type: None,
-        }),
-    }
+    Ok(oauth_get_token_status_core(&store, &key))
 }
 
+#[cfg(feature = "desktop")]
 #[tauri::command]
 pub async fn oauth_clear_token(
     store: State<'_, OAuthTokenStore>,
     key: String,
 ) -> Result<(), String> {
-    store.remove(&key);
+    oauth_clear_token_core(&store, &key);
     Ok(())
 }

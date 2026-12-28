@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Arc;
 
-use tauri::{AppHandle, Emitter};
+use crate::events::EventSink;
 
 use crate::http::client::HttpEngine;
 use crate::http::cookies::{CookieEntry, CookieJarManager};
@@ -469,7 +469,7 @@ async fn run_single_request(
 
 /// Main entry point for running a collection.
 pub async fn run_collection(
-    app: AppHandle,
+    emitter: EventSink,
     config: RunConfig,
     history_db: Arc<HistoryDb>,
     oauth_store: &OAuthTokenStore,
@@ -574,9 +574,9 @@ pub async fn run_collection(
                     };
 
                     // Emit progress
-                    let _ = app.emit(
+                    let _ = emitter.emit(
                         "runner:progress",
-                        RunProgress {
+                        &RunProgress {
                             run_id: run_id.clone(),
                             iteration,
                             request_index: req_idx,
@@ -606,9 +606,9 @@ pub async fn run_collection(
             .await;
 
             // Emit progress event
-            let _ = app.emit(
+            let _ = emitter.emit(
                 "runner:progress",
-                RunProgress {
+                &RunProgress {
                     run_id: run_id.clone(),
                     iteration,
                     request_index: req_idx,
@@ -654,7 +654,7 @@ pub async fn run_collection(
     };
 
     // Emit complete event
-    let _ = app.emit("runner:complete", &summary);
+    let _ = emitter.emit("runner:complete", &summary);
 
     Ok(summary)
 }

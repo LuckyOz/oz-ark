@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { getVersion } from "@tauri-apps/api/app";
+import { getAppVersion, isWeb, logoutWeb, getAuthStatus } from "@/lib/platform";
+import { LogOut } from "lucide-react";
 import * as Popover from "@radix-ui/react-popover";
 import { useEnvironmentStore } from "@/stores/environment-store";
 import { useCollectionStore } from "@/stores/collection-store";
@@ -11,8 +12,19 @@ import { LayoutToggle } from "@/components/layout/layout-toggle";
 
 export function StatusBar() {
   const [appVersion, setAppVersion] = useState("");
-  useEffect(() => { getVersion().then(setAppVersion); }, []);
+  const [authRequired, setAuthRequired] = useState(false);
+  useEffect(() => {
+    void getAppVersion().then(setAppVersion).catch(() => {});
+    if (isWeb()) {
+      void getAuthStatus().then((s) => setAuthRequired(s.authRequired)).catch(() => {});
+    }
+  }, []);
   const collections = useCollectionStore((s) => s.collections);
+
+  const handleSignOut = async () => {
+    await logoutWeb();
+    window.dispatchEvent(new CustomEvent("apiark:auth-required"));
+  };
 
   return (
     <div className="flex h-9 shrink-0 items-center border-t border-[var(--color-border)] bg-[var(--color-activity-bar)] px-3 text-[13px]">
@@ -33,6 +45,19 @@ export function StatusBar() {
       <div className="flex items-center gap-2">
         {/* Layout toggle */}
         <LayoutToggle variant="status" />
+
+        {authRequired && (
+          <button
+            type="button"
+            onClick={() => void handleSignOut()}
+            className="flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-xs text-[var(--color-text-secondary)] hover:bg-[var(--color-elevated)] hover:text-[var(--color-text-primary)]"
+            title="Sign out"
+            aria-label="Sign out"
+          >
+            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Sign out</span>
+          </button>
+        )}
 
         <span className="text-[var(--color-text-dimmed)]">ApiArk v{appVersion}</span>
       </div>

@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback, useRef } from "react";
+import { listenEvent } from "@/lib/platform";
 import type { WsMessage, WsStatus, KeyValuePair } from "@apiark/types";
 import { wsConnect, wsSend, wsDisconnect } from "@/lib/tauri-api";
 
@@ -125,9 +126,7 @@ export function useGraphQLSubscription(
 
     const setup = async () => {
       try {
-        const { listen } = await import("@tauri-apps/api/event");
-
-        const unlistenStatus = await listen<WsStatus>(
+        const unlistenStatus = await listenEvent<WsStatus>(
           "ws:status",
           (event) => {
             if (cancelled || event.payload.connectionId !== connectionId)
@@ -140,7 +139,7 @@ export function useGraphQLSubscription(
           },
         );
 
-        const unlistenMessage = await listen<WsMessage>(
+        const unlistenMessage = await listenEvent<WsMessage>(
           "ws:message",
           (event) => {
             if (cancelled || event.payload.connectionId !== connectionId)

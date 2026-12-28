@@ -9,6 +9,11 @@ import {
   importCollection,
 } from "@/lib/tauri-api";
 import { useCollectionStore } from "@/stores/collection-store";
+import {
+  getDefaultCollectionsDir,
+  pickDirectory,
+  pickFilesForBackend,
+} from "@/lib/platform";
 
 interface ImportDialogProps {
   open: boolean;
@@ -61,9 +66,9 @@ export function ImportDialog({ open, onOpenChange }: ImportDialogProps) {
 
   const handleSelectFile = useCallback(async () => {
     try {
-      const { open: openDialog } = await import("@tauri-apps/plugin-dialog");
-      const selected = await openDialog({
+      const selected = await pickFilesForBackend({
         multiple: false,
+        accept: ".json,.yaml,.yml,.zip",
         filters: [
           {
             name: "API Collections & Archives",
@@ -72,9 +77,9 @@ export function ImportDialog({ open, onOpenChange }: ImportDialogProps) {
         ],
       });
 
-      if (!selected) return;
+      if (!selected || typeof selected !== "string") return;
 
-      const path = typeof selected === "string" ? selected : selected;
+      const path = selected;
       if (!path) return;
 
       setFilePath(path);
@@ -94,15 +99,11 @@ export function ImportDialog({ open, onOpenChange }: ImportDialogProps) {
 
   const handleSelectDirectory = useCallback(async () => {
     try {
-      const { open: openDialog } = await import("@tauri-apps/plugin-dialog");
-      const selected = await openDialog({
-        directory: true,
-        multiple: false,
-      });
+      const selected = await pickDirectory({ title: "Select Bruno Collection Folder" });
 
       if (!selected) return;
 
-      const path = typeof selected === "string" ? selected : selected;
+      const path = selected;
       if (!path) return;
 
       setFilePath(path);
@@ -122,9 +123,7 @@ export function ImportDialog({ open, onOpenChange }: ImportDialogProps) {
       setPreview(p);
 
       // Default target dir
-      const { homeDir, join } = await import("@tauri-apps/api/path");
-      const home = await homeDir();
-      setTargetDir(await join(home, "ApiArk"));
+      setTargetDir(await getDefaultCollectionsDir());
 
       setStep("preview");
     } catch (err) {
@@ -134,13 +133,9 @@ export function ImportDialog({ open, onOpenChange }: ImportDialogProps) {
 
   const handleSelectTargetDir = useCallback(async () => {
     try {
-      const { open: openDialog } = await import("@tauri-apps/plugin-dialog");
-      const selected = await openDialog({
-        directory: true,
-        multiple: false,
-      });
+      const selected = await pickDirectory({ title: "Select Target Folder" });
 
-      if (selected && typeof selected === "string") {
+      if (selected) {
         setTargetDir(selected);
       }
     } catch (err) {

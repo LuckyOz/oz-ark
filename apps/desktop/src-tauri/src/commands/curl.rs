@@ -2,12 +2,12 @@ use std::collections::HashMap;
 
 use crate::http::curl::{self, ParsedCurlRequest};
 
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub async fn parse_curl_command(input: String) -> Result<ParsedCurlRequest, String> {
     curl::parse_curl(&input)
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub async fn export_curl_command(
     method: String,
     url: String,

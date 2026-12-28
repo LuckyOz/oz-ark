@@ -4,7 +4,7 @@ use crate::importer::{self, ImportPreview};
 
 /// Detect the format of an import file.
 /// Returns: "postman", "insomnia", "openapi", "bruno", or error.
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn detect_import_format(file_path: &str) -> Result<String, String> {
     let path = Path::new(file_path);
 
@@ -93,7 +93,7 @@ pub fn detect_import_format(file_path: &str) -> Result<String, String> {
 }
 
 /// Parse an import file and return a preview (counts, warnings) without writing.
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn import_preview(file_path: &str, format: &str) -> Result<ImportPreview, String> {
     if format == "apiark" {
         return importer::apiark::preview_apiark_zip(Path::new(file_path));
@@ -104,7 +104,7 @@ pub fn import_preview(file_path: &str, format: &str) -> Result<ImportPreview, St
 
 /// Parse and write an imported collection to disk.
 /// Returns the path to the created collection directory.
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn import_collection(
     file_path: &str,
     format: &str,
@@ -127,7 +127,7 @@ pub fn import_collection(
 
 /// Export a collection in the specified format.
 /// Returns the exported content as a string.
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn export_collection(collection_path: &str, format: &str) -> Result<String, String> {
     let path = Path::new(collection_path);
 
@@ -142,7 +142,7 @@ pub fn export_collection(collection_path: &str, format: &str) -> Result<String, 
 }
 
 /// Export a collection directly to `output_path` on disk.
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn export_collection_to_path(
     collection_path: &str,
     format: &str,
@@ -178,7 +178,7 @@ pub fn export_collection_to_path(
 
 /// Import a Postman environment JSON file into a collection.
 /// Parses the environment file and saves it as an ApiArk environment YAML.
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn import_environment(file_path: &str, collection_path: &str) -> Result<String, String> {
     let content =
         std::fs::read_to_string(file_path).map_err(|e| format!("Failed to read file: {e}"))?;

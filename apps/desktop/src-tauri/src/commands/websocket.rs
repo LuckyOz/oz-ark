@@ -1,8 +1,14 @@
+#[cfg(feature = "desktop")]
 use tauri::{AppHandle, State};
 
+#[cfg(feature = "desktop")]
+use crate::events::EventSink;
+#[cfg(feature = "desktop")]
 use crate::websocket::manager::WsManager;
+#[cfg(feature = "desktop")]
 use crate::websocket::WsConnectParams;
 
+#[cfg(feature = "desktop")]
 #[tauri::command]
 pub async fn ws_connect(
     app: AppHandle,
@@ -10,9 +16,10 @@ pub async fn ws_connect(
     connection_id: String,
     params: WsConnectParams,
 ) -> Result<(), String> {
-    state.connect(app, connection_id, params)
+    state.connect(EventSink::from_tauri(app), connection_id, params)
 }
 
+#[cfg(feature = "desktop")]
 #[tauri::command]
 pub async fn ws_send(
     state: State<'_, WsManager>,
@@ -22,6 +29,7 @@ pub async fn ws_send(
     state.send(&connection_id, message)
 }
 
+#[cfg(feature = "desktop")]
 #[tauri::command]
 pub async fn ws_disconnect(
     state: State<'_, WsManager>,

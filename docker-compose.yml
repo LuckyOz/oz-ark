@@ -1,0 +1,20 @@
+services:
+  apiark:
+    build: .
+    # Or pull the published image from GHCR instead of building locally:
+    # image: ghcr.io/luckyoz/apiark:latest
+    container_name: apiark-web
+    ports:
+      # Bound to localhost by default. Change to "8080:8080" only behind HTTPS/reverse proxy or with APIARK_PASSWORD set.
+      - "127.0.0.1:8080:8080"
+    environment:
+      APIARK_PASSWORD: "${APIARK_PASSWORD:-}"
+      APIARK_SESSION_SECRET: "${APIARK_SESSION_SECRET:-}"
+      RUST_LOG: "apiark=info"
+    volumes:
+      - ./collections:/data/collections
+      - apiark_config:/data/config
+    restart: unless-stopped
+
+volumes:
+  apiark_config:

@@ -1,5 +1,6 @@
 import type { ExportFormat } from "@apiark/types";
 import { exportCollectionToPath } from "@/lib/tauri-api";
+import { downloadFromEndpoint, isWeb } from "@/lib/platform";
 
 const FORMAT_INFO: Record<ExportFormat, { ext: string; filterName: string; filterExt: string[] }> = {
   postman: { ext: "postman_collection.json", filterName: "JSON", filterExt: ["json"] },
@@ -10,8 +11,9 @@ const FORMAT_INFO: Record<ExportFormat, { ext: string; filterName: string; filte
 };
 
 /**
- * Export a collection to the specified format and prompt the user for destination.
- * Returns the saved path, or null if the user cancelled.
+ * Export a collection to the specified format and prompt the user for destination
+ * (or trigger a browser download in web mode).
+ * Returns the saved path/filename, or null if the user cancelled.
  */
 export async function exportCollectionToFile(
   collectionPath: string,
@@ -19,6 +21,21 @@ export async function exportCollectionToFile(
   format: ExportFormat,
 ): Promise<string | null> {
   const info = FORMAT_INFO[format];
+  const slug = collectionName.toLowerCase().replace(/\s+/g, "-");
+  const defaultName = format === "bruno" ? `${slug}.bruno.zip` : `${slug}.${info.ext}`;
+
+  if (isWeb()) {
+    return await downloadFromEndpoint(
+      "/api/export/collection",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ collectionPath, format, collectionName }),
+      },
+      defaultName,
+    );
+  }
+
   const { save, open } = await import("@tauri-apps/plugin-dialog");
 
   let outputPath: string | null = null;
@@ -26,7 +43,6 @@ export async function exportCollectionToFile(
     const selected = await open({ directory: true, multiple: false });
     outputPath = typeof selected === "string" ? selected : null;
   } else {
-    const defaultName = `${collectionName.toLowerCase().replace(/\s+/g, "-")}.${info.ext}`;
     const selected = await save({
       defaultPath: defaultName,
       filters: [{ name: info.filterName, extensions: info.filterExt }],

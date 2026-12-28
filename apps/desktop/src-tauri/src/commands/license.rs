@@ -116,19 +116,12 @@ fn load_license_status(path: &std::path::Path) -> LicenseStatus {
     }
 }
 
-#[tauri::command]
-pub async fn get_license_status(
-    state: tauri::State<'_, LicenseState>,
-) -> Result<LicenseStatus, String> {
+pub fn get_license_status_core(state: &LicenseState) -> Result<LicenseStatus, String> {
     let status = state.status.lock().map_err(|e| e.to_string())?;
     Ok(status.clone())
 }
 
-#[tauri::command]
-pub async fn activate_license(
-    key: String,
-    state: tauri::State<'_, LicenseState>,
-) -> Result<LicenseStatus, String> {
+pub fn activate_license_core(state: &LicenseState, key: &str) -> Result<LicenseStatus, String> {
     // Write key to disk
     std::fs::write(&state.license_path, key.trim())
         .map_err(|e| format!("Failed to save license: {e}"))?;
@@ -146,10 +139,7 @@ pub async fn activate_license(
     Ok(new_status)
 }
 
-#[tauri::command]
-pub async fn deactivate_license(
-    state: tauri::State<'_, LicenseState>,
-) -> Result<LicenseStatus, String> {
+pub fn deactivate_license_core(state: &LicenseState) -> Result<LicenseStatus, String> {
     let _ = std::fs::remove_file(&state.license_path);
     let free = LicenseStatus {
         tier: LicenseTier::Free,
@@ -162,6 +152,31 @@ pub async fn deactivate_license(
     let mut status = state.status.lock().map_err(|e| e.to_string())?;
     *status = free.clone();
     Ok(free)
+}
+
+#[cfg(feature = "desktop")]
+#[tauri::command]
+pub async fn get_license_status(
+    state: tauri::State<'_, LicenseState>,
+) -> Result<LicenseStatus, String> {
+    get_license_status_core(&state)
+}
+
+#[cfg(feature = "desktop")]
+#[tauri::command]
+pub async fn activate_license(
+    key: String,
+    state: tauri::State<'_, LicenseState>,
+) -> Result<LicenseStatus, String> {
+    activate_license_core(&state, &key)
+}
+
+#[cfg(feature = "desktop")]
+#[tauri::command]
+pub async fn deactivate_license(
+    state: tauri::State<'_, LicenseState>,
+) -> Result<LicenseStatus, String> {
+    deactivate_license_core(&state)
 }
 
 /// All features are available — everything is free.

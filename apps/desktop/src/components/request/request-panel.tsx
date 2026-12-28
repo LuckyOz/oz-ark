@@ -4,6 +4,7 @@ import { useTabStore, useActiveTab } from "@/stores/tab-store";
 import { KeyValueEditor } from "./key-value-editor";
 import type { AuthConfig, BodyType, RequestBody, KeyValuePair, OAuth2GrantType, OAuthTokenStatus } from "@apiark/types";
 import { oauthStartFlow, oauthGetTokenStatus, oauthClearToken } from "@/lib/tauri-api";
+import { isWeb, pickFilesForBackend } from "@/lib/platform";
 import { HintTooltip } from "@/components/ui/hint-tooltip";
 import { CodeEditor } from "@/components/ui/code-editor";
 import { Plus, Trash2, FileUp } from "lucide-react";
@@ -294,12 +295,10 @@ function FormDataEditor({
 
   const pickFile = async (index: number) => {
     try {
-      const { open } = await import("@tauri-apps/plugin-dialog");
-      const selected = await open({ multiple: false });
-      if (selected) {
-        const path = typeof selected === "string" ? selected : selected;
+      const selected = await pickFilesForBackend({ multiple: false });
+      if (selected && typeof selected === "string") {
         const updated = pairs.map((p, i) =>
-          i === index ? { ...p, value: path as string, valueType: "file" as const } : p,
+          i === index ? { ...p, value: selected, valueType: "file" as const } : p,
         );
         onChange(updated);
       }
@@ -637,7 +636,9 @@ function AuthEditor({
                 clientId: "",
                 clientSecret: "",
                 scope: "",
-                callbackUrl: "http://localhost:9876/callback",
+                callbackUrl: isWeb()
+                  ? `${window.location.origin}/api/oauth/callback`
+                  : "http://localhost:9876/callback",
                 username: "",
                 password: "",
                 usePkce: true,

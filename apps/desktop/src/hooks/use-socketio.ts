@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback, useRef } from "react";
+import { listenEvent } from "@/lib/platform";
 import type { WsMessage, WsStatus, KeyValuePair } from "@apiark/types";
 import { wsConnect, wsSend, wsDisconnect } from "@/lib/tauri-api";
 import { socketioBuildUrl } from "@/lib/tauri-api";
@@ -186,9 +187,7 @@ export function useSocketIo(connectionId: string): UseSocketIoReturn {
 
     const setup = async () => {
       try {
-        const { listen } = await import("@tauri-apps/api/event");
-
-        const unlistenStatus = await listen<WsStatus>("ws:status", (event) => {
+        const unlistenStatus = await listenEvent<WsStatus>("ws:status", (event) => {
           if (cancelled || event.payload.connectionId !== connectionId) return;
           if (event.payload.state === "disconnected") {
             setStatus("disconnected");
@@ -198,7 +197,7 @@ export function useSocketIo(connectionId: string): UseSocketIoReturn {
           }
         });
 
-        const unlistenMessage = await listen<WsMessage>("ws:message", (event) => {
+        const unlistenMessage = await listenEvent<WsMessage>("ws:message", (event) => {
           if (cancelled || event.payload.connectionId !== connectionId) return;
           if (event.payload.direction === "received") {
             handleRawMessage(event.payload.content);

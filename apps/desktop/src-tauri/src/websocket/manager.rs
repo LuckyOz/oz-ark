@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
+use crate::events::EventSink;
 use futures_util::{SinkExt, StreamExt};
-use tauri::{AppHandle, Emitter};
 use tokio::sync::{mpsc, watch};
 use tokio_tungstenite::tungstenite;
 use tungstenite::client::IntoClientRequest;
@@ -27,7 +27,7 @@ impl WsManager {
 
     pub fn connect(
         &self,
-        app: AppHandle,
+        emitter: EventSink,
         connection_id: String,
         params: WsConnectParams,
     ) -> Result<(), String> {
@@ -61,9 +61,9 @@ impl WsManager {
         }
 
         // Emit connecting status
-        let _ = app.emit(
+        let _ = emitter.emit(
             "ws:status",
-            WsStatus {
+            &WsStatus {
                 connection_id: connection_id.clone(),
                 state: "connecting".to_string(),
                 error: None,
@@ -71,7 +71,7 @@ impl WsManager {
         );
 
         let conn_id = connection_id.clone();
-        let app_clone = app.clone();
+        let emitter_clone = emitter.clone();
         let connections_ref = Arc::clone(&self.connections);
 
         tokio::spawn(async move {
@@ -84,9 +84,9 @@ impl WsManager {
                     if let Ok(mut conns) = connections_ref.lock() {
                         conns.remove(&conn_id);
                     }
-                    let _ = app_clone.emit(
+                    let _ = emitter_clone.emit(
                         "ws:status",
-                        WsStatus {
+                        &WsStatus {
                             connection_id: conn_id,
                             state: "disconnected".to_string(),
                             error: Some(format!("Invalid URL: {e}")),
@@ -117,9 +117,9 @@ impl WsManager {
                     if let Ok(mut conns) = connections_ref.lock() {
                         conns.remove(&conn_id);
                     }
-                    let _ = app_clone.emit(
+                    let _ = emitter_clone.emit(
                         "ws:status",
-                        WsStatus {
+                        &WsStatus {
                             connection_id: conn_id,
                             state: "disconnected".to_string(),
                             error: Some(format!("Connection failed: {e}")),
@@ -130,9 +130,9 @@ impl WsManager {
             };
 
             // Connected
-            let _ = app_clone.emit(
+            let _ = emitter_clone.emit(
                 "ws:status",
-                WsStatus {
+                &WsStatus {
                     connection_id: conn_id.clone(),
                     state: "connected".to_string(),
                     error: None,
@@ -155,39 +155,48 @@ impl WsManager {
                         if ws_sender.send(tungstenite::Message::Text(msg.clone())).await.is_err() {
                             break;
                         }
-                        let _ = app_clone.emit("ws:message", WsMessage {
-                            connection_id: conn_id.clone(),
-                            direction: "sent".to_string(),
-                            content: msg,
-                            message_type: "text".to_string(),
-                            timestamp: chrono::Utc::now().to_rfc3339(),
-                            size_bytes: size,
-                        });
+                        let _ = emitter_clone.emit(
+                            "ws:message",
+                            &WsMessage {
+                                connection_id: conn_id.clone(),
+                                direction: "sent".to_string(),
+                                content: msg,
+                                message_type: "text".to_string(),
+                                timestamp: chrono::Utc::now().to_rfc3339(),
+                                size_bytes: size,
+                            },
+                        );
                     }
                     // Incoming message from server
                     Some(Ok(msg)) = ws_receiver.next() => {
                         match msg {
                             tungstenite::Message::Text(text) => {
                                 let size = text.len() as u64;
-                                let _ = app_clone.emit("ws:message", WsMessage {
-                                    connection_id: conn_id.clone(),
-                                    direction: "received".to_string(),
-                                    content: text.to_string(),
-                                    message_type: "text".to_string(),
-                                    timestamp: chrono::Utc::now().to_rfc3339(),
-                                    size_bytes: size,
-                                });
+                                let _ = emitter_clone.emit(
+                                    "ws:message",
+                                    &WsMessage {
+                                        connection_id: conn_id.clone(),
+                                        direction: "received".to_string(),
+                                        content: text.to_string(),
+                                        message_type: "text".to_string(),
+                                        timestamp: chrono::Utc::now().to_rfc3339(),
+                                        size_bytes: size,
+                                    },
+                                );
                             }
                             tungstenite::Message::Binary(data) => {
                                 let size = data.len() as u64;
-                                let _ = app_clone.emit("ws:message", WsMessage {
-                                    connection_id: conn_id.clone(),
-                                    direction: "received".to_string(),
-                                    content: format!("[Binary: {} bytes]", data.len()),
-                                    message_type: "binary".to_string(),
-                                    timestamp: chrono::Utc::now().to_rfc3339(),
-                                    size_bytes: size,
-                                });
+                                let _ = emitter_clone.emit(
+                                    "ws:message",
+                                    &WsMessage {
+                                        connection_id: conn_id.clone(),
+                                        direction: "received".to_string(),
+                                        content: format!("[Binary: {} bytes]", data.len()),
+                                        message_type: "binary".to_string(),
+                                        timestamp: chrono::Utc::now().to_rfc3339(),
+                                        size_bytes: size,
+                                    },
+                                );
                             }
                             tungstenite::Message::Close(_) => {
                                 break;
@@ -205,9 +214,9 @@ impl WsManager {
             }
 
             // Disconnected
-            let _ = app_clone.emit(
+            let _ = emitter_clone.emit(
                 "ws:status",
-                WsStatus {
+                &WsStatus {
                     connection_id: conn_id,
                     state: "disconnected".to_string(),
                     error: None,

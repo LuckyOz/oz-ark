@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 use std::sync::Mutex;
 
+#[cfg(feature = "desktop")]
 use tauri::State;
 
 use crate::storage::settings::{self, AppSettings};
@@ -10,15 +11,13 @@ pub struct SettingsState {
     pub settings_path: PathBuf,
 }
 
-#[tauri::command]
-pub async fn get_settings(state: State<'_, SettingsState>) -> Result<AppSettings, String> {
+pub fn get_settings_core(state: &SettingsState) -> Result<AppSettings, String> {
     let settings = state.settings.lock().map_err(|e| e.to_string())?;
     Ok(settings.clone())
 }
 
-#[tauri::command]
-pub async fn update_settings(
-    state: State<'_, SettingsState>,
+pub fn update_settings_core(
+    state: &SettingsState,
     patch: serde_json::Value,
 ) -> Result<AppSettings, String> {
     let mut settings = state.settings.lock().map_err(|e| e.to_string())?;
@@ -35,4 +34,19 @@ pub async fn update_settings(
     settings::save_settings(&state.settings_path, &settings)?;
 
     Ok(settings.clone())
+}
+
+#[cfg(feature = "desktop")]
+#[tauri::command]
+pub async fn get_settings(state: State<'_, SettingsState>) -> Result<AppSettings, String> {
+    get_settings_core(&state)
+}
+
+#[cfg(feature = "desktop")]
+#[tauri::command]
+pub async fn update_settings(
+    state: State<'_, SettingsState>,
+    patch: serde_json::Value,
+) -> Result<AppSettings, String> {
+    update_settings_core(&state, patch)
 }

@@ -1,5 +1,9 @@
+#[cfg(feature = "desktop")]
+use crate::events::EventSink;
+#[cfg(feature = "desktop")]
 use crate::mqtt::client::{MqttConnectParams, MqttManager};
 
+#[cfg(feature = "desktop")]
 #[tauri::command]
 pub async fn mqtt_connect(
     connection_id: String,
@@ -7,9 +11,12 @@ pub async fn mqtt_connect(
     app: tauri::AppHandle,
     state: tauri::State<'_, MqttManager>,
 ) -> Result<(), String> {
-    state.connect(&connection_id, params, app).await
+    state
+        .connect(&connection_id, params, EventSink::from_tauri(app))
+        .await
 }
 
+#[cfg(feature = "desktop")]
 #[tauri::command]
 pub async fn mqtt_subscribe(
     connection_id: String,
@@ -20,6 +27,7 @@ pub async fn mqtt_subscribe(
     state.subscribe(&connection_id, &topic, qos).await
 }
 
+#[cfg(feature = "desktop")]
 #[tauri::command]
 pub async fn mqtt_publish(
     connection_id: String,
@@ -34,6 +42,7 @@ pub async fn mqtt_publish(
         .await
 }
 
+#[cfg(feature = "desktop")]
 #[tauri::command]
 pub async fn mqtt_disconnect(
     connection_id: String,

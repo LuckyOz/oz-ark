@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useTabStore, useActiveTab } from "@/stores/tab-store";
 import { grpcLoadProto, grpcCallUnary, grpcCallServerStream, grpcCallClientStream, grpcCallBidiStream } from "@/lib/tauri-api";
-import { open } from "@tauri-apps/plugin-dialog";
+import { listenEvent, pickFilesForBackend } from "@/lib/platform";
 import type { GrpcState, GrpcMethodInfo } from "@apiark/types";
 import { Upload, Send, Loader2, Trash2, ArrowDown, ArrowUp, Plus, X, Search, ChevronDown, ChevronRight } from "lucide-react";
 import { Breadcrumb } from "@/components/layout/breadcrumb";
@@ -51,8 +51,7 @@ export function GrpcView() {
 
     const setup = async () => {
       try {
-        const { listen } = await import("@tauri-apps/api/event");
-        unlisten = await listen<{ type: string; body?: string; index?: number; timeMs?: number; message?: string; messageCount?: number }>(
+        unlisten = await listenEvent<{ type: string; body?: string; index?: number; timeMs?: number; message?: string; messageCount?: number }>(
           `grpc:stream:${tab.id}`,
           (event) => {
             if (cancelled) return;
@@ -104,8 +103,9 @@ export function GrpcView() {
 
   const handleLoadProto = async () => {
     try {
-      const selected = await open({
+      const selected = await pickFilesForBackend({
         filters: [{ name: "Proto Files", extensions: ["proto"] }],
+        accept: ".proto",
         multiple: false,
       });
       if (!selected) return;

@@ -1,4 +1,6 @@
-mod commands;
+pub mod app_context;
+pub mod commands;
+pub mod events;
 mod exporter;
 mod grpc;
 pub mod http;
@@ -9,66 +11,104 @@ mod oauth;
 mod plugins;
 mod runner;
 pub mod scripting;
+#[cfg(feature = "web")]
+pub mod server;
 mod sse;
 pub mod storage;
 mod watcher;
 mod websocket;
 
+#[cfg(feature = "desktop")]
 use std::sync::{Arc, Mutex};
 
+#[cfg(feature = "desktop")]
 use commands::backup::{export_app_state, import_app_state};
+#[cfg(feature = "desktop")]
 use commands::collection::{
     copy_item, create_collection, create_folder, create_request, create_sample_collection,
     delete_item, duplicate_request, get_collection_defaults, move_item, open_collection,
     read_request_file, rename_item, save_folder_order, save_request_file,
     update_collection_defaults,
 };
+#[cfg(feature = "desktop")]
 use commands::cookies::{clear_cookie_jar, delete_cookie, get_cookie_jar};
+#[cfg(feature = "desktop")]
 use commands::curl::{export_curl_command, parse_curl_command};
+#[cfg(feature = "desktop")]
 use commands::environment::{
     delete_environment, get_resolved_variables, load_environments, load_root_dotenv,
     save_environment,
 };
+#[cfg(feature = "desktop")]
 use commands::greet;
+#[cfg(feature = "desktop")]
 use commands::grpc::{
     grpc_call_bidi_stream, grpc_call_client_stream, grpc_call_server_stream, grpc_call_unary,
     grpc_disconnect, grpc_load_proto,
 };
+#[cfg(feature = "desktop")]
 use commands::history::{
     clear_history, delete_history_entry, get_history, search_history, AppState,
 };
+#[cfg(feature = "desktop")]
 use commands::http::{
     read_full_response, save_response_file, send_request, send_request_with_scripts,
 };
+#[cfg(feature = "desktop")]
 use commands::import_export::{
     detect_import_format, export_collection, export_collection_to_path, import_collection,
     import_environment, import_preview,
 };
+#[cfg(feature = "desktop")]
 use commands::license::{activate_license, deactivate_license, get_license_status, LicenseState};
+#[cfg(feature = "desktop")]
 use commands::migration::{check_collection_version, migrate_collection};
+#[cfg(feature = "desktop")]
 use commands::mqtt::{mqtt_connect, mqtt_disconnect, mqtt_publish, mqtt_subscribe};
+#[cfg(feature = "desktop")]
 use commands::oauth::{oauth_clear_token, oauth_get_token_status, oauth_start_flow};
+#[cfg(feature = "desktop")]
 use commands::plugins::{install_plugin, list_plugins, toggle_plugin, uninstall_plugin};
+#[cfg(feature = "desktop")]
 use commands::runner::run_collection_command;
+#[cfg(feature = "desktop")]
 use commands::settings::{get_settings, update_settings, SettingsState};
+#[cfg(feature = "desktop")]
 use commands::socketio::socketio_build_url;
+#[cfg(feature = "desktop")]
 use commands::sse::{sse_connect, sse_disconnect, SseManager};
+#[cfg(feature = "desktop")]
 use commands::state::{load_persisted_state, save_persisted_state};
+#[cfg(feature = "desktop")]
 use commands::trash::{empty_trash, list_trash, restore_from_trash};
+#[cfg(feature = "desktop")]
 use commands::watcher::{unwatch_collection, watch_collection};
+#[cfg(feature = "desktop")]
 use commands::websocket::{ws_connect, ws_disconnect, ws_send};
+#[cfg(feature = "desktop")]
 use commands::window::open_new_window;
+#[cfg(feature = "desktop")]
 use grpc::client::GrpcManager;
+#[cfg(feature = "desktop")]
 use http::cookies::CookieJarManager;
+#[cfg(feature = "desktop")]
 use mqtt::client::MqttManager;
+#[cfg(feature = "desktop")]
 use oauth::OAuthTokenStore;
+#[cfg(feature = "desktop")]
 use plugins::manager::PluginManager;
+#[cfg(feature = "desktop")]
 use storage::history::HistoryDb;
+#[cfg(feature = "desktop")]
 use storage::settings;
+#[cfg(feature = "desktop")]
 use tauri::Manager;
+#[cfg(feature = "desktop")]
 use watcher::collection_watcher::CollectionWatcher;
+#[cfg(feature = "desktop")]
 use websocket::manager::WsManager;
 
+#[cfg(feature = "desktop")]
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // Work around WebKitGTK EGL crashes on some Linux systems (e.g. Fedora)
@@ -81,9 +121,7 @@ pub fn run() {
     }
 
     // Initialize history database
-    let apiark_dir = dirs::home_dir()
-        .expect("Could not determine home directory")
-        .join(".apiark");
+    let apiark_dir = storage::paths::apiark_data_dir().expect("Could not determine data directory");
 
     // Set up logging with file rotation
     let log_dir = apiark_dir.join("logs");

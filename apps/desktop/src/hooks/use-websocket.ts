@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import type { WsMessage, WsStatus, KeyValuePair } from "@apiark/types";
 import { wsConnect, wsSend, wsDisconnect } from "@/lib/tauri-api";
+import { listenEvent } from "@/lib/platform";
 
 interface UseWebSocketReturn {
   status: "disconnected" | "connecting" | "connected";
@@ -23,15 +24,13 @@ export function useWebSocket(connectionId: string): UseWebSocketReturn {
 
     const setup = async () => {
       try {
-        const { listen } = await import("@tauri-apps/api/event");
-
-        const unlistenStatus = await listen<WsStatus>("ws:status", (event) => {
+        const unlistenStatus = await listenEvent<WsStatus>("ws:status", (event) => {
           if (cancelled || event.payload.connectionId !== connectionId) return;
           setStatus(event.payload.state as "disconnected" | "connecting" | "connected");
           setError(event.payload.error ?? null);
         });
 
-        const unlistenMessage = await listen<WsMessage>("ws:message", (event) => {
+        const unlistenMessage = await listenEvent<WsMessage>("ws:message", (event) => {
           if (cancelled || event.payload.connectionId !== connectionId) return;
           setMessages((prev) => [...prev, event.payload]);
         });

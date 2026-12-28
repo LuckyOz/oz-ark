@@ -2,11 +2,11 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 use std::time::Instant;
 
+use crate::events::EventSink;
 use bytes::{Buf, BufMut};
 use futures_util::StreamExt;
 use prost::Message;
 use prost_reflect::{DescriptorPool, DynamicMessage, MessageDescriptor};
-use tauri::{AppHandle, Emitter};
 use tonic::transport::Channel;
 
 use super::{GrpcMetadata, GrpcResponse};
@@ -226,7 +226,7 @@ impl GrpcManager {
         method_name: &str,
         request_json: &str,
         metadata: Vec<GrpcMetadata>,
-        app: AppHandle,
+        emitter: EventSink,
     ) -> Result<(), String> {
         let channel = self.get_channel(address).await?;
 
@@ -284,9 +284,9 @@ impl GrpcManager {
                         match DynamicMessage::decode(output_desc.clone(), bytes.as_slice()) {
                             Ok(msg) => {
                                 let json = serde_json::to_string_pretty(&msg).unwrap_or_default();
-                                let _ = app.emit(
+                                let _ = emitter.emit(
                                     &event_name,
-                                    serde_json::json!({
+                                    &serde_json::json!({
                                         "type": "message",
                                         "body": json,
                                         "index": message_count,
@@ -296,9 +296,9 @@ impl GrpcManager {
                                 message_count += 1;
                             }
                             Err(e) => {
-                                let _ = app.emit(
+                                let _ = emitter.emit(
                                     &event_name,
-                                    serde_json::json!({
+                                    &serde_json::json!({
                                         "type": "error",
                                         "message": format!("Decode error: {e}"),
                                     }),
@@ -307,9 +307,9 @@ impl GrpcManager {
                         }
                     }
                     Err(e) => {
-                        let _ = app.emit(
+                        let _ = emitter.emit(
                             &event_name,
-                            serde_json::json!({
+                            &serde_json::json!({
                                 "type": "error",
                                 "message": format!("Stream error: {e}"),
                             }),
@@ -320,9 +320,9 @@ impl GrpcManager {
             }
 
             let elapsed_ms = start.elapsed().as_millis() as u64;
-            let _ = app.emit(
+            let _ = emitter.emit(
                 &event_name,
-                serde_json::json!({
+                &serde_json::json!({
                     "type": "complete",
                     "messageCount": message_count,
                     "timeMs": elapsed_ms,
@@ -342,7 +342,7 @@ impl GrpcManager {
         method_name: &str,
         messages_json: Vec<String>,
         metadata: Vec<GrpcMetadata>,
-        app: AppHandle,
+        emitter: EventSink,
     ) -> Result<GrpcResponse, String> {
         let channel = self.get_channel(address).await?;
         let (_pool, method_desc, input_desc) =
@@ -373,13 +373,13 @@ impl GrpcManager {
         let codec = RawBytesCodec;
 
         // Create stream from messages
-        let app_cs = app.clone();
+        let emitter_cs = emitter.clone();
         let event_cs = event_name.clone();
         let stream = futures_util::stream::iter(encoded_messages.into_iter().enumerate().map(
             move |(i, bytes)| {
-                let _ = app_cs.emit(
+                let _ = emitter_cs.emit(
                     &event_cs,
-                    serde_json::json!({
+                    &serde_json::json!({
                         "type": "sent",
                         "index": i,
                         "timeMs": start.elapsed().as_millis() as u64,
@@ -415,9 +415,9 @@ impl GrpcManager {
         let response_json = serde_json::to_string_pretty(&response_msg)
             .map_err(|e| format!("Failed to serialize response: {e}"))?;
 
-        let _ = app.emit(
+        let _ = emitter.emit(
             &event_name,
-            serde_json::json!({
+            &serde_json::json!({
                 "type": "complete",
                 "messageCount": messages_json.len(),
                 "timeMs": elapsed_ms,
@@ -442,7 +442,7 @@ impl GrpcManager {
         method_name: &str,
         messages_json: Vec<String>,
         metadata: Vec<GrpcMetadata>,
-        app: AppHandle,
+        emitter: EventSink,
     ) -> Result<GrpcResponse, String> {
         let channel = self.get_channel(address).await?;
         let (_pool, method_desc, input_desc) =
@@ -472,14 +472,14 @@ impl GrpcManager {
 
         let codec = RawBytesCodec;
 
-        let app_clone = app.clone();
+        let emitter_clone = emitter.clone();
         let event_clone = event_name.clone();
         let start_clone = start;
         let stream = futures_util::stream::iter(encoded_messages.into_iter().enumerate().map(
             move |(i, bytes)| {
-                let _ = app_clone.emit(
+                let _ = emitter_clone.emit(
                     &event_clone,
-                    serde_json::json!({
+                    &serde_json::json!({
                         "type": "sent",
                         "index": i,
                         "timeMs": start_clone.elapsed().as_millis() as u64,
@@ -516,9 +516,9 @@ impl GrpcManager {
                 Ok(bytes) => match DynamicMessage::decode(output_desc.clone(), bytes.as_slice()) {
                     Ok(msg) => {
                         let json = serde_json::to_string_pretty(&msg).unwrap_or_default();
-                        let _ = app.emit(
+                        let _ = emitter.emit(
                             &event_name,
-                            serde_json::json!({
+                            &serde_json::json!({
                                 "type": "message",
                                 "body": json,
                                 "index": received_count,
@@ -528,9 +528,9 @@ impl GrpcManager {
                         received_count += 1;
                     }
                     Err(e) => {
-                        let _ = app.emit(
+                        let _ = emitter.emit(
                             &event_name,
-                            serde_json::json!({
+                            &serde_json::json!({
                                 "type": "error",
                                 "message": format!("Decode error: {e}"),
                             }),
@@ -538,9 +538,9 @@ impl GrpcManager {
                     }
                 },
                 Err(e) => {
-                    let _ = app.emit(
+                    let _ = emitter.emit(
                         &event_name,
-                        serde_json::json!({
+                        &serde_json::json!({
                             "type": "error",
                             "message": format!("Stream error: {e}"),
                         }),
@@ -551,9 +551,9 @@ impl GrpcManager {
         }
 
         let elapsed_ms = start.elapsed().as_millis() as u64;
-        let _ = app.emit(
+        let _ = emitter.emit(
             &event_name,
-            serde_json::json!({
+            &serde_json::json!({
                 "type": "complete",
                 "messageCount": received_count,
                 "timeMs": elapsed_ms,

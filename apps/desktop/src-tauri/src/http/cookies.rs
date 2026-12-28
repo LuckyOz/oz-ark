@@ -86,10 +86,7 @@ impl CookieJarManager {
         let jars = self.jars.read().map_err(|e| format!("Lock error: {e}"))?;
         let cookies = jars.get(collection_path).cloned().unwrap_or_default();
 
-        let cookies_dir = dirs::home_dir()
-            .ok_or("Could not determine home directory")?
-            .join(".apiark")
-            .join("cookies");
+        let cookies_dir = crate::storage::paths::apiark_data_dir()?.join("cookies");
 
         std::fs::create_dir_all(&cookies_dir)
             .map_err(|e| format!("Failed to create cookies dir: {e}"))?;
@@ -108,10 +105,7 @@ impl CookieJarManager {
 
     /// Load cookie jar from disk.
     pub fn load_from_disk(&self, collection_path: &str) -> Result<(), String> {
-        let cookies_dir = dirs::home_dir()
-            .ok_or("Could not determine home directory")?
-            .join(".apiark")
-            .join("cookies");
+        let cookies_dir = crate::storage::paths::apiark_data_dir()?.join("cookies");
 
         let hash = simple_hash(collection_path);
         let path = cookies_dir.join(format!("{hash}.json"));

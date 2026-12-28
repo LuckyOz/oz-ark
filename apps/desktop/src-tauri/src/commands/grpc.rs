@@ -1,20 +1,36 @@
+#[cfg(feature = "desktop")]
 use tauri::{AppHandle, State};
 
+#[cfg(feature = "desktop")]
+use crate::events::EventSink;
 use crate::grpc::client::GrpcManager;
 use crate::grpc::proto_parser;
+#[cfg(not(feature = "desktop"))]
+use crate::grpc::GrpcServiceInfo;
+#[cfg(feature = "desktop")]
 use crate::grpc::{GrpcMetadata, GrpcResponse, GrpcServiceInfo};
 
+pub fn grpc_load_proto_core(
+    connection_id: &str,
+    proto_path: &str,
+    grpc: &GrpcManager,
+) -> Result<Vec<GrpcServiceInfo>, String> {
+    let (services, pool) = proto_parser::parse_proto_file(proto_path)?;
+    grpc.store_pool(connection_id, pool)?;
+    Ok(services)
+}
+
+#[cfg(feature = "desktop")]
 #[tauri::command]
 pub async fn grpc_load_proto(
     connection_id: String,
     proto_path: String,
     grpc: State<'_, GrpcManager>,
 ) -> Result<Vec<GrpcServiceInfo>, String> {
-    let (services, pool) = proto_parser::parse_proto_file(&proto_path)?;
-    grpc.store_pool(&connection_id, pool)?;
-    Ok(services)
+    grpc_load_proto_core(&connection_id, &proto_path, &grpc)
 }
 
+#[cfg(feature = "desktop")]
 #[tauri::command]
 pub async fn grpc_call_unary(
     connection_id: String,
@@ -36,6 +52,8 @@ pub async fn grpc_call_unary(
     .await
 }
 
+#[cfg(feature = "desktop")]
+#[allow(clippy::too_many_arguments)]
 #[tauri::command]
 pub async fn grpc_call_server_stream(
     connection_id: String,
@@ -54,11 +72,13 @@ pub async fn grpc_call_server_stream(
         &method_name,
         &request_json,
         metadata,
-        app,
+        EventSink::from_tauri(app),
     )
     .await
 }
 
+#[cfg(feature = "desktop")]
+#[allow(clippy::too_many_arguments)]
 #[tauri::command]
 pub async fn grpc_call_client_stream(
     connection_id: String,
@@ -77,11 +97,13 @@ pub async fn grpc_call_client_stream(
         &method_name,
         messages_json,
         metadata,
-        app,
+        EventSink::from_tauri(app),
     )
     .await
 }
 
+#[cfg(feature = "desktop")]
+#[allow(clippy::too_many_arguments)]
 #[tauri::command]
 pub async fn grpc_call_bidi_stream(
     connection_id: String,
@@ -100,11 +122,12 @@ pub async fn grpc_call_bidi_stream(
         &method_name,
         messages_json,
         metadata,
-        app,
+        EventSink::from_tauri(app),
     )
     .await
 }
 
+#[cfg(feature = "desktop")]
 #[tauri::command]
 pub async fn grpc_disconnect(address: String, grpc: State<'_, GrpcManager>) -> Result<(), String> {
     grpc.disconnect(&address)

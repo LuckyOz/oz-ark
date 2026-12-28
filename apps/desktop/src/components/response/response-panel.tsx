@@ -18,9 +18,8 @@ import { ResponseSkeleton } from "@/components/ui/skeleton";
 import { CodeGenerationPanel } from "./code-generation-panel";
 import { TestResultsPanel } from "./test-results-panel";
 import { SavedResponsesPanel } from "./saved-responses-panel";
-import { save } from "@tauri-apps/plugin-dialog";
-import { writeTextFile } from "@tauri-apps/plugin-fs";
 import { readFullResponse, saveResponseFile } from "@/lib/tauri-api";
+import { downloadBlob, downloadFromEndpoint, isWeb } from "@/lib/platform";
 import type { ConsoleEntry, KeyValuePair, ResponseData } from "@apiark/types";
 import { TimingPanel } from "./timing-panel";
 import { CodeEditor } from "@/components/ui/code-editor";
@@ -118,6 +117,35 @@ function resolveSaveDefaults(response: ResponseData): {
 
 async function saveResponseToDisk(response: ResponseData, bodyText: string): Promise<boolean> {
   const { defaultPath, filters } = resolveSaveDefaults(response);
+
+  if (isWeb()) {
+    const fallbackName = defaultPath || "response.txt";
+    let savedName = fallbackName;
+    if (response.tempPath) {
+      const params = new URLSearchParams({
+        tempPath: response.tempPath,
+        fileName: fallbackName,
+      });
+      savedName = await downloadFromEndpoint(
+        `/api/files/download?${params.toString()}`,
+        undefined,
+        fallbackName,
+      );
+    } else if (response.isBinary) {
+      throw new Error("Binary payload is unavailable on disk. Re-send the request to download.");
+    } else {
+      downloadBlob(
+        new Blob([bodyText], { type: response.contentType || "text/plain;charset=utf-8" }),
+        fallbackName,
+      );
+    }
+    const { useToastStore } = await import("@/stores/toast-store");
+    useToastStore.getState().showSuccess(`Saved "${savedName}"`);
+    return true;
+  }
+
+  const { save } = await import("@tauri-apps/plugin-dialog");
+  const { writeTextFile } = await import("@tauri-apps/plugin-fs");
   const filePath = await save({ defaultPath, filters });
   if (!filePath) return false;
 

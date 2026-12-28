@@ -14,13 +14,10 @@ pub struct TrashItem {
 }
 
 fn trash_base() -> Result<PathBuf, String> {
-    Ok(dirs::home_dir()
-        .ok_or("Could not determine home directory")?
-        .join(".apiark")
-        .join("trash"))
+    Ok(crate::storage::paths::apiark_data_dir()?.join("trash"))
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub async fn list_trash() -> Result<Vec<TrashItem>, String> {
     let base = trash_base()?;
     if !base.exists() {
@@ -80,7 +77,7 @@ pub async fn list_trash() -> Result<Vec<TrashItem>, String> {
     Ok(items)
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub async fn restore_from_trash(trash_path: String, restore_to: String) -> Result<(), String> {
     let trash_dir = PathBuf::from(&trash_path);
     let restore_dir = PathBuf::from(&restore_to);
@@ -113,7 +110,7 @@ pub async fn restore_from_trash(trash_path: String, restore_to: String) -> Resul
     Ok(())
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub async fn empty_trash() -> Result<(), String> {
     let base = trash_base()?;
     if base.exists() {

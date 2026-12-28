@@ -20,9 +20,10 @@ pub mod state;
 pub mod trash;
 pub mod watcher;
 pub mod websocket;
+#[cfg(feature = "desktop")]
 pub mod window;
 
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub fn greet(name: &str) -> String {
     format!("Hello, {}! Welcome to ApiArk.", name)
 }

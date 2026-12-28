@@ -193,6 +193,35 @@ On macOS, use `Cmd` in place of `Ctrl`.
 | Undo tab change | `Ctrl` + `Z` |
 | Redo tab change | `Ctrl` + `Shift` + `Z` |
 
+## Run on Web (Docker)
+
+Run the same ApiArk UI and Rust backend inside a single container serving both the web app and API on port `8080`. Collections stay as plain YAML files in a mounted host directory.
+
+```bash
+# Quick start from source
+docker compose up -d --build
+
+# Or pull the published image from GHCR (after a release tag is pushed)
+docker run -d --name apiark-web \
+  -p 127.0.0.1:8080:8080 \
+  -e APIARK_PASSWORD=change-me \
+  -v "$(pwd)/collections:/data/collections" \
+  -v apiark_config:/data/config \
+  ghcr.io/luckyoz/apiark:latest
+```
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `APIARK_PASSWORD` | _(unset)_ | Optional single password protecting `/api/*` via an `HttpOnly; SameSite=Strict` session cookie or `Authorization: Bearer` header. |
+| `APIARK_SESSION_SECRET` | _(random per boot)_ | Optional secret used to derive stable session tokens across container restarts. |
+| `APIARK_PORT` | `8080` | HTTP port bound inside the container. |
+| `APIARK_COLLECTIONS_DIR` | `/data/collections` | Sandboxed root directory for YAML collections. |
+| `APIARK_DATA_DIR` | `/data/config` | App settings, SQLite history DB, cookies, trash, and temporary uploads. |
+| `APIARK_MAX_UPLOAD_MB` | `50` | Upload size limit for imports, `.proto` files, form-data files, and backups. |
+
+> [!WARNING]
+> Only bind ApiArk to `127.0.0.1` on a trusted machine, or set `APIARK_PASSWORD` behind HTTPS/a reverse proxy. An unauthenticated exposed container lets anyone read mounted collections and send HTTP requests from inside your Docker network.
+
 ## Downloads & License
 
 Download installers and binaries from [GitHub Releases](https://github.com/LuckyOz/oz-ark/releases):

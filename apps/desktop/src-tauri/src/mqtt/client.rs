@@ -2,9 +2,9 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 use std::time::Duration;
 
+use crate::events::EventSink;
 use rumqttc::{AsyncClient, Event, MqttOptions, Packet, QoS};
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Emitter};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -54,7 +54,7 @@ impl MqttManager {
         &self,
         connection_id: &str,
         params: MqttConnectParams,
-        app: AppHandle,
+        emitter: EventSink,
     ) -> Result<(), String> {
         // Disconnect existing if any
         {
@@ -76,7 +76,7 @@ impl MqttManager {
         let (tx, mut rx) = tokio::sync::oneshot::channel::<()>();
 
         let conn_id = connection_id.to_string();
-        let app_clone = app.clone();
+        let emitter_clone = emitter.clone();
 
         // Spawn event loop
         tokio::spawn(async move {
@@ -95,21 +95,21 @@ impl MqttManager {
                                     retain: publish.retain,
                                     timestamp: chrono::Utc::now().to_rfc3339(),
                                 };
-                                let _ = app_clone.emit(
+                                let _ = emitter_clone.emit(
                                     &format!("mqtt:message:{conn_id}"),
-                                    msg,
+                                    &msg,
                                 );
                             }
                             Ok(Event::Incoming(Packet::ConnAck(_))) => {
-                                let _ = app_clone.emit(
+                                let _ = emitter_clone.emit(
                                     &format!("mqtt:connected:{conn_id}"),
-                                    (),
+                                    &(),
                                 );
                             }
                             Err(e) => {
-                                let _ = app_clone.emit(
+                                let _ = emitter_clone.emit(
                                     &format!("mqtt:error:{conn_id}"),
-                                    e.to_string(),
+                                    &e.to_string(),
                                 );
                                 break;
                             }

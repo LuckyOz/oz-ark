@@ -2,7 +2,7 @@ use std::path::Path;
 
 use crate::storage::migration::{self, VersionStatus};
 
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub async fn check_collection_version(collection_path: String) -> Result<VersionStatus, String> {
     let path = collection_path.clone();
     tokio::task::spawn_blocking(move || migration::check_version(Path::new(&path)))
@@ -10,7 +10,7 @@ pub async fn check_collection_version(collection_path: String) -> Result<Version
         .map_err(|e| format!("Task join error: {e}"))?
 }
 
-#[tauri::command]
+#[cfg_attr(feature = "desktop", tauri::command)]
 pub async fn migrate_collection(collection_path: String) -> Result<u32, String> {
     let path = collection_path.clone();
     tokio::task::spawn_blocking(move || {

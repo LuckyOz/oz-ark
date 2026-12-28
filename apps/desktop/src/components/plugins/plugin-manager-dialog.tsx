@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X, Power, Trash2, FolderOpen, Puzzle } from "lucide-react";
 import { listPlugins, togglePlugin, uninstallPlugin, installPlugin, type PluginInfo } from "@/lib/tauri-api";
-import { open as openFileDialog } from "@tauri-apps/plugin-dialog";
+import { pickDirectory } from "@/lib/platform";
 
 interface PluginManagerDialogProps {
   open: boolean;
@@ -48,8 +48,7 @@ export function PluginManagerDialog({ open, onOpenChange }: PluginManagerDialogP
   };
 
   const handleInstall = async () => {
-    const path = await openFileDialog({
-      directory: true,
+    const path = await pickDirectory({
       title: "Select plugin directory (must contain plugin.json)",
     });
     if (!path) return;

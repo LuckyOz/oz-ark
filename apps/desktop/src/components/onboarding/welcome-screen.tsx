@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FolderOpen, Download, Plus } from "lucide-react";
-import { open } from "@tauri-apps/plugin-dialog";
+import { pickDirectory } from "@/lib/platform";
 import { createSampleCollection } from "@/lib/tauri-api";
 import { useCollectionStore } from "@/stores/collection-store";
 import { useSettingsStore } from "@/stores/settings-store";
@@ -43,9 +43,9 @@ export function WelcomeScreen({
 
   const handleOpenFolder = async () => {
     try {
-      const selected = await open({ directory: true, multiple: false });
+      const selected = await pickDirectory({ title: "Open Collection Folder" });
       if (selected) {
-        await useCollectionStore.getState().openCollection(selected as string);
+        await useCollectionStore.getState().openCollection(selected);
         await updateSettings({ onboardingComplete: true });
         onComplete();
       }

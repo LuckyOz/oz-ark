@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import type { MqttConnectParams } from "@/lib/tauri-api";
 import { mqttConnect, mqttSubscribe, mqttPublish, mqttDisconnect } from "@/lib/tauri-api";
+import { listenEvent } from "@/lib/platform";
 
 export interface MqttMessage {
   topic: string;
@@ -36,9 +37,7 @@ export function useMqtt(connectionId: string): UseMqttReturn {
 
     const setup = async () => {
       try {
-        const { listen } = await import("@tauri-apps/api/event");
-
-        const unlistenConnected = await listen<void>(
+        const unlistenConnected = await listenEvent<void>(
           `mqtt:connected:${connectionId}`,
           () => {
             if (cancelled) return;
@@ -47,7 +46,7 @@ export function useMqtt(connectionId: string): UseMqttReturn {
           },
         );
 
-        const unlistenMessage = await listen<{
+        const unlistenMessage = await listenEvent<{
           topic: string;
           payload: string;
           qos: number;
@@ -61,7 +60,7 @@ export function useMqtt(connectionId: string): UseMqttReturn {
           ]);
         });
 
-        const unlistenError = await listen<string>(
+        const unlistenError = await listenEvent<string>(
           `mqtt:error:${connectionId}`,
           (event) => {
             if (cancelled) return;

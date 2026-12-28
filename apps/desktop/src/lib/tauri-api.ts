@@ -20,20 +20,14 @@ import type {
   ExportFormat,
 } from "@apiark/types";
 
-// ── Tauri environment detection ──
+import { isTauri } from "@/lib/platform";
+export { isTauri };
 
-// window.__TAURI_INTERNALS__ exists only inside the Tauri webview.
-// When running via plain `pnpm dev` in a browser, invoke is unavailable.
-function isTauri(): boolean {
-  return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
-}
+// ── Transport layer: Tauri IPC on desktop, Axum HTTP RPC in browser ──
 
 let _invoke: typeof import("@tauri-apps/api/core").invoke | undefined;
 
 async function getInvoke() {
-  if (!isTauri()) {
-    throw new Error("Not running in Tauri environment. Use `pnpm tauri dev` to run the app.");
-  }
   if (!_invoke) {
     const mod = await import("@tauri-apps/api/core");
     _invoke = mod.invoke;
@@ -42,8 +36,38 @@ async function getInvoke() {
 }
 
 async function invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
-  const fn = await getInvoke();
-  return fn<T>(cmd, args);
+  if (isTauri()) {
+    const fn = await getInvoke();
+    return fn<T>(cmd, args);
+  }
+
+  const resp = await fetch(`/api/invoke/${encodeURIComponent(cmd)}`, {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(args ?? {}),
+  });
+
+  if (resp.status === 401) {
+    window.dispatchEvent(new CustomEvent("apiark:auth-required"));
+    throw "Authentication required";
+  }
+
+  if (!resp.ok) {
+    let message = `Request failed (${resp.status})`;
+    try {
+      const data = (await resp.json()) as { error?: string };
+      if (typeof data.error === "string") message = data.error;
+    } catch {
+      const text = await resp.text().catch(() => "");
+      if (text) message = text;
+    }
+    throw message;
+  }
+
+  const text = await resp.text();
+  if (!text) return undefined as T;
+  return JSON.parse(text) as T;
 }
 
 // ── Error handling ──
@@ -619,6 +643,10 @@ export async function deactivateLicense(): Promise<LicenseStatus> {
 // ── Window ──
 
 export async function openNewWindow(): Promise<string> {
+  if (!isTauri()) {
+    window.open(window.location.href, "_blank");
+    return "web-window";
+  }
   return await invoke<string>("open_new_window", {});
 }
 

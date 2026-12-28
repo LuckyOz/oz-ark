@@ -1,20 +1,20 @@
+use crate::events::EventSink;
 use futures_util::StreamExt;
-use tauri::{AppHandle, Emitter};
 use tokio::sync::watch;
 
 use super::{SseConnectParams, SseEvent, SseStatus};
 
 /// Connect to an SSE endpoint and stream events to the frontend.
 pub async fn connect_sse(
-    app: AppHandle,
+    emitter: EventSink,
     connection_id: String,
     params: SseConnectParams,
     mut cancel_rx: watch::Receiver<bool>,
 ) {
     // Emit connecting
-    let _ = app.emit(
+    let _ = emitter.emit(
         "sse:status",
-        SseStatus {
+        &SseStatus {
             connection_id: connection_id.clone(),
             state: "connecting".to_string(),
             error: None,
@@ -37,9 +37,9 @@ pub async fn connect_sse(
     let response = match req.send().await {
         Ok(r) => r,
         Err(e) => {
-            let _ = app.emit(
+            let _ = emitter.emit(
                 "sse:status",
-                SseStatus {
+                &SseStatus {
                     connection_id,
                     state: "disconnected".to_string(),
                     error: Some(format!("Connection failed: {e}")),
@@ -50,9 +50,9 @@ pub async fn connect_sse(
     };
 
     if !response.status().is_success() {
-        let _ = app.emit(
+        let _ = emitter.emit(
             "sse:status",
-            SseStatus {
+            &SseStatus {
                 connection_id,
                 state: "disconnected".to_string(),
                 error: Some(format!("HTTP {}", response.status())),
@@ -62,9 +62,9 @@ pub async fn connect_sse(
     }
 
     // Connected
-    let _ = app.emit(
+    let _ = emitter.emit(
         "sse:status",
-        SseStatus {
+        &SseStatus {
             connection_id: connection_id.clone(),
             state: "connected".to_string(),
             error: None,
@@ -101,13 +101,16 @@ pub async fn connect_sse(
                                         event_data.pop();
                                     }
 
-                                    let _ = app.emit("sse:event", SseEvent {
-                                        connection_id: connection_id.clone(),
-                                        event_type: event_type.clone(),
-                                        data: event_data.clone(),
-                                        id: event_id.clone(),
-                                        timestamp: chrono::Utc::now().to_rfc3339(),
-                                    });
+                                    let _ = emitter.emit(
+                                        "sse:event",
+                                        &SseEvent {
+                                            connection_id: connection_id.clone(),
+                                            event_type: event_type.clone(),
+                                            data: event_data.clone(),
+                                            id: event_id.clone(),
+                                            timestamp: chrono::Utc::now().to_rfc3339(),
+                                        },
+                                    );
                                 }
 
                                 // Reset for next event
@@ -127,11 +130,14 @@ pub async fn connect_sse(
                         }
                     }
                     Some(Err(e)) => {
-                        let _ = app.emit("sse:status", SseStatus {
-                            connection_id: connection_id.clone(),
-                            state: "disconnected".to_string(),
-                            error: Some(format!("Stream error: {e}")),
-                        });
+                        let _ = emitter.emit(
+                            "sse:status",
+                            &SseStatus {
+                                connection_id: connection_id.clone(),
+                                state: "disconnected".to_string(),
+                                error: Some(format!("Stream error: {e}")),
+                            },
+                        );
                         return;
                     }
                     None => {
@@ -144,9 +150,9 @@ pub async fn connect_sse(
     }
 
     // Disconnected
-    let _ = app.emit(
+    let _ = emitter.emit(
         "sse:status",
-        SseStatus {
+        &SseStatus {
             connection_id,
             state: "disconnected".to_string(),
             error: None,
